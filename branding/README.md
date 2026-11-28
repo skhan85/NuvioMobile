@@ -11,3 +11,11 @@ logs, licences and credits, sign-in to the Nuvio account, and phrases such as "N
 or "Nuvio Sync". The protected phrases and keys are listed at the top of `rebrand.py`.
 
 Test it locally on a patched source tree: `python3 branding/rebrand.py ios|tvos <source root>`.
+
+## Artwork
+
+`assets/` holds the KhanFliX icon and logo files; `rebrand.py` copies them over the upstream
+artwork at build time (the app icon, and on Apple TV also the layered icon, the Top Shelf
+banners and the launch-screen logo). `assets/icon-source-1024.png` is the original icon;
+`make_assets.py` is the script that made the other sizes from it (run it in a folder holding
+that file as `khanflix-icon-1024.png`, with the path to Inter in it adjusted).

@@ -16,8 +16,11 @@ log lines, licences and credits, and phrases such as "Nuvio account" or "Nuvio S
 """
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parent / "assets"
 
 NEW = "KhanFliX"
 
@@ -162,7 +165,25 @@ def rebrand_swift(path: Path):
     note(path, count)
 
 
+def install_art(root: Path, mapping: dict):
+    """Copies the KhanFliX artwork from branding/assets over the upstream files."""
+    for asset, targets in mapping.items():
+        source = ASSETS / asset
+        if not source.is_file():
+            sys.exit(f"::error::rebrand: missing artwork branding/assets/{asset}")
+        for target in targets:
+            path = root / target
+            if not path.is_file():
+                sys.exit(f"::error::rebrand: {target} not found; upstream moved its artwork.")
+            if path.read_bytes() != source.read_bytes():
+                shutil.copyfile(source, path)
+                note(path, 1)
+
+
 def ios(root: Path):
+    install_art(root, {
+        "ios-icon-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png"],
+    })
     config = root / "iosApp/Configuration/Config.xcconfig"
     s = config.read_text(encoding="utf-8")
     if "INFOPLIST_KEY_CFBundleDisplayName" not in s:
@@ -187,6 +208,25 @@ def ios(root: Path):
 
 def tvos(root: Path):
     app = root / "tvosApp/NuvioTV"
+    brand = "tvosApp/NuvioTV/Images.xcassets/AppIcon.brandassets"
+    icon = f"{brand}/App Icon.imagestack"
+    store = f"{brand}/App Icon - App Store.imagestack"
+    layer = "imagestacklayer/Content.imageset"
+    splash = "tvosApp/NuvioTV/Images.xcassets/SplashScreenLegacy.imageset"
+    install_art(root, {
+        "tv-icon-back.png": [f"{icon}/Back.{layer}/content.png"],
+        "tv-icon@2x-back.png": [f"{icon}/Back.{layer}/content@2x.png"],
+        "tv-icon-front.png": [f"{icon}/Front.{layer}/content.png"],
+        "tv-icon@2x-front.png": [f"{icon}/Front.{layer}/content@2x.png"],
+        "tv-store-back.png": [f"{store}/Back.{layer}/content.png"],
+        "tv-store-front.png": [f"{store}/Front.{layer}/content.png"],
+        "tv-topshelf.png": [f"{brand}/Top Shelf Image.imageset/content.png"],
+        "tv-topshelf@2x.png": [f"{brand}/Top Shelf Image.imageset/content@2x.png"],
+        "tv-topshelfwide.png": [f"{brand}/Top Shelf Image Wide.imageset/content.png"],
+        "tv-topshelfwide@2x.png": [f"{brand}/Top Shelf Image Wide.imageset/content@2x.png"],
+        "tv-splash-2048.png": [f"{splash}/image.png", f"{splash}/image@2x.png", f"{splash}/image@3x.png"],
+        "icon-1024.png": ["tvosApp/NuvioTV/Resources/AppIcon.png"],
+    })
     must_replace(app / "Info.plist", "<string>Nuvio TV</string>", f"<string>{NEW}</string>")
     must_replace(root / "tvosApp/TopShelf/Info.plist", "<string>NuvioTV Top Shelf</string>", f"<string>{NEW} Top Shelf</string>")
     rebrand_plist_usage(app / "Info.plist")

@@ -74,7 +74,7 @@ jobs:
             | base64 -d | sed -nE 's/^[[:space:]]*MARKETING_VERSION[[:space:]]*=[[:space:]]*([^[:space:]#]+).*$/\1/p' | head -n 1)"
           # Fingerprint of what this fork adds, so a patch or build change rebuilds but an
           # unrelated commit (like the keepalive) does not.
-          fork_hash="$(cat patches/*.patch patches/BASE branding/* .github/workflows/infuse-fork-release.yml | sha256sum | cut -c1-7)"
+          fork_hash="$(cat patches/*.patch patches/BASE $(find branding -type f | sort) .github/workflows/infuse-fork-release.yml | sha256sum | cut -c1-7)"
           tag="v${version}-infuse.${source_sha::7}.${fork_hash}"
           echo "upstream_tag=${upstream_tag}" >> "$GITHUB_OUTPUT"
           echo "source_sha=${source_sha}" >> "$GITHUB_OUTPUT"
