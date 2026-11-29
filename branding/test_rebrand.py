@@ -77,6 +77,34 @@ struct Demo {
             self.assertTrue(p.is_file(), f"missing asset {name}")
             self.assertEqual(png_size(p), dims, name)
 
+    def test_mobile_theme_and_about_differentiation_are_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            colors_xml = root / "composeApp/src/androidMain/res/values/colors.xml"
+            colors_xml.parent.mkdir(parents=True)
+            colors_xml.write_text('<resources>\n    <color name="nuvio_background">#0D0D0D</color>\n</resources>\n', encoding="utf-8")
+
+            custom_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/CustomThemeColors.kt"
+            custom_kt.parent.mkdir(parents=True)
+            custom_kt.write_text("data class CustomThemeColors(\n    val first: Int = 0xB75AFF,\n    val second: Int = 0xEC70A9,\n    val third: Int = 0xFFB37A,\n)\n", encoding="utf-8")
+
+            theme_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt"
+            theme_kt.write_text("    outline = Color(0xFF252A2A),\n", encoding="utf-8")
+
+            about_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AboutSettingsPage.kt"
+            about_kt.parent.mkdir(parents=True)
+            about_kt.write_text("            Text(\n                text = stringResource(Res.string.compose_about_made_with),\n            )\n", encoding="utf-8")
+
+            rebrand.changed.clear()
+            rebrand.rebrand_mobile_theme(root)
+            rebrand.rebrand_mobile_theme(root)
+
+            self.assertIn("#0B0B1B", colors_xml.read_text(encoding="utf-8"))
+            self.assertIn("0x7864C8", custom_kt.read_text(encoding="utf-8"))
+            self.assertIn("0xD6BA80", custom_kt.read_text(encoding="utf-8"))
+            self.assertIn("0xFF26244A", theme_kt.read_text(encoding="utf-8"))
+            self.assertEqual(about_kt.read_text(encoding="utf-8").count("KhanFliX Signature"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

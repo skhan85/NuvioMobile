@@ -1,6 +1,6 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/DetailPreload.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/DetailPreload.kt
 new file mode 100644
-index 00000000..cfa7b21b
+index 000000000..cfa7b21b3
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/DetailPreload.kt
 @@ -0,0 +1,123 @@
@@ -128,7 +128,7 @@ index 00000000..cfa7b21b
 +/** Fork: addon subtitles arrive out of sync in Infuse; it uses its own tracks instead. */
 +internal const val INFUSE_FORWARDS_ADDON_SUBTITLES = false
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
-index b06a0cfc..159b7045 100644
+index b06a0cfc4..159b70453 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
 @@ -55,6 +55,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
@@ -195,7 +195,7 @@ index b06a0cfc..159b7045 100644
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                          showHeader = showHeader,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt
-index 22049b9a..9fb48f43 100644
+index 22049b9ab..9fb48f43e 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt
 @@ -79,6 +79,13 @@ import nuvio.composeapp.generated.resources.sidebar_library
@@ -337,7 +337,7 @@ index 22049b9a..9fb48f43 100644
              } else {
                  MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailHero.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailHero.kt
-index 8feaefb0..fc3d99d3 100644
+index 8feaefb0f..fc3d99d36 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailHero.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailHero.kt
 @@ -284,6 +284,9 @@ fun DetailHero(
@@ -351,7 +351,7 @@ index 8feaefb0..fc3d99d3 100644
                          Spacer(modifier = Modifier.height(8.dp))
                          Text(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt
-index edc00fc2..717c5b73 100644
+index edc00fc28..7fce085c8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt
 @@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
@@ -362,13 +362,12 @@ index edc00fc2..717c5b73 100644
  import androidx.compose.runtime.remember
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
-@@ -82,9 +83,26 @@ fun DetailMetaInfo(
+@@ -82,9 +83,25 @@ fun DetailMetaInfo(
              .animateContentSize(),
          verticalArrangement = Arrangement.spacedBy(12.dp),
      ) {
-+        // Fork: Netflix Style adds "Ends at", a Cast line, and puts the summary before the credits.
-+        val forkNetflix = com.nuvio.app.features.home.rememberForkActiveStyle() ==
-+            com.nuvio.app.features.home.ForkStyle.NETFLIX
++        // Fork: curated stream styles add "Ends at", a Cast line, and put the summary before the credits.
++        val forkNetflix = com.nuvio.app.features.home.rememberForkActiveStyle().isStreamLayout
 +        val forkIsSeries = meta.type.equals("series", ignoreCase = true) || meta.type.equals("tv", ignoreCase = true)
 +        val forkEndsAt = if (forkNetflix) com.nuvio.app.features.home.ForkEndsAt.text(meta.runtime, forkIsSeries) else null
          val releaseLine = formatMetaReleaseLineForDetails(meta)
@@ -389,7 +388,7 @@ index edc00fc2..717c5b73 100644
          val validImdbRating = meta.imdbRating
              ?.takeIf { showOverallRatings && !isMdbListActive }
              ?.toDoubleOrNull()
-@@ -93,6 +111,7 @@ fun DetailMetaInfo(
+@@ -93,6 +110,7 @@ fun DetailMetaInfo(
          val hasMetaRow = releaseLine != null ||
              runtimeText != null ||
              ageBadge != null ||
@@ -397,7 +396,7 @@ index edc00fc2..717c5b73 100644
              validImdbRating != null
          if (hasMetaRow) {
              Row(
-@@ -115,9 +134,27 @@ fun DetailMetaInfo(
+@@ -115,9 +133,27 @@ fun DetailMetaInfo(
                          fontWeight = FontWeight.Bold,
                      )
                  }
@@ -425,7 +424,7 @@ index edc00fc2..717c5b73 100644
                  if (validImdbRating != null) {
                      val imdbTextStyle = MaterialTheme.typography.titleMedium.copy(
                          fontWeight = FontWeight.Bold,
-@@ -149,6 +186,22 @@ fun DetailMetaInfo(
+@@ -149,6 +185,22 @@ fun DetailMetaInfo(
              )
          }
  
@@ -448,7 +447,7 @@ index edc00fc2..717c5b73 100644
          if (meta.director.isNotEmpty()) {
              MetaLabelValueRow(
                  label = stringResource(Res.string.details_director),
-@@ -163,7 +216,7 @@ fun DetailMetaInfo(
+@@ -163,7 +215,7 @@ fun DetailMetaInfo(
              )
          }
  
@@ -459,7 +458,7 @@ index edc00fc2..717c5b73 100644
                  collapsedMaxLines = 3,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/ForkNetflixDetails.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/ForkNetflixDetails.kt
 new file mode 100644
-index 00000000..0c75d9a1
+index 000000000..0c75d9a14
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/ForkNetflixDetails.kt
 @@ -0,0 +1,77 @@
@@ -542,7 +541,7 @@ index 00000000..0c75d9a1
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ForkNetflixDetailsSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ForkNetflixDetailsSettings.kt
 new file mode 100644
-index 00000000..545f9061
+index 000000000..545f90619
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ForkNetflixDetailsSettings.kt
 @@ -0,0 +1,63 @@
@@ -610,7 +609,7 @@ index 00000000..545f9061
 +    ForkHomeSettings.setWhitePlayButton(true)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/MetaScreenSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/MetaScreenSettingsPage.kt
-index 8033d602..246befe7 100644
+index 8033d602a..246befe7d 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/MetaScreenSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/MetaScreenSettingsPage.kt
 @@ -142,6 +142,9 @@ internal fun LazyListScope.metaScreenSettingsContent(
@@ -624,7 +623,7 @@ index 8033d602..246befe7 100644
                      title = stringResource(Res.string.settings_meta_background_mode),
                      description = stringResource(Res.string.settings_meta_background_mode_description),
 diff --git a/composeApp/src/iosFull/kotlin/com/nuvio/app/features/details/components/HeroTrailerPlayerSurface.ios.kt b/composeApp/src/iosFull/kotlin/com/nuvio/app/features/details/components/HeroTrailerPlayerSurface.ios.kt
-index b3114592..8ae90fab 100644
+index b31145927..8ae90fab6 100644
 --- a/composeApp/src/iosFull/kotlin/com/nuvio/app/features/details/components/HeroTrailerPlayerSurface.ios.kt
 +++ b/composeApp/src/iosFull/kotlin/com/nuvio/app/features/details/components/HeroTrailerPlayerSurface.ios.kt
 @@ -3,14 +3,19 @@ package com.nuvio.app.features.details.components

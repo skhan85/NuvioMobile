@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
-index 2fb421b8..dcb3fcd7 100644
+index 2fb421b81..dcb3fcd71 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
 @@ -189,6 +189,7 @@ open class MainActivity : AppCompatActivity() {
@@ -12,7 +12,7 @@ index 2fb421b8..dcb3fcd7 100644
          DownloadsStoragePlatform.initialize(applicationContext)
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.android.kt
 new file mode 100644
-index 00000000..e3b665eb
+index 000000000..e3b665ebc
 --- /dev/null
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.android.kt
 @@ -0,0 +1,65 @@
@@ -82,7 +82,7 @@ index 00000000..e3b665eb
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
-index ebc28a5a..77016d6e 100644
+index ebc28a5a3..77016d6e9 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
 @@ -136,6 +136,8 @@ fun NuvioPosterCard(
@@ -114,7 +114,7 @@ index ebc28a5a..77016d6e 100644
          modifier = modifier.fillMaxWidth(),
      ) {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
-index 664b15ac..61c800ee 100644
+index 664b15ac0..61c800ee4 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
 @@ -200,11 +200,13 @@ fun NuvioTheme(
@@ -137,7 +137,7 @@ index 664b15ac..61c800ee 100644
      CompositionLocalProvider(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
 new file mode 100644
-index 00000000..bd9feb01
+index 000000000..b3db149dc
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
 @@ -0,0 +1,210 @@
@@ -258,16 +258,16 @@ index 00000000..bd9feb01
 +    val disneyProfiles: StateFlow<Set<Int>> = _disneyProfiles.asStateFlow()
 +
 +    private val _styleProfiles = MutableStateFlow<Map<Int, ForkStyle>>(emptyMap())
-+    /** Fork: the style chosen per profile (by profile index). A profile with none chosen gets Netflix Style. */
++    /** Fork: the style chosen per profile (by profile index). A profile with none chosen gets KhanFliX Style. */
 +    val styleProfiles: StateFlow<Map<Int, ForkStyle>> = _styleProfiles.asStateFlow()
 +
-+    /** The style for a profile: the one chosen, else Netflix Style (the default for every profile). */
++    /** The style for a profile: the one chosen, else KhanFliX Style (the default for new profiles). */
 +    fun styleFor(profileIndex: Int): ForkStyle =
-+        _styleProfiles.value[profileIndex] ?: ForkStyle.NETFLIX
++        _styleProfiles.value[profileIndex] ?: ForkStyle.KHANFLIX
 +
 +    /** The style of whichever profile was last on Home: the start-up screen uses it, before any profile is chosen. */
 +    fun lastStyle(): ForkStyle =
-+        ForkStyle.fromStored(ForkHomeSettingsStorage.loadForkString("fork_last_style")) ?: ForkStyle.CUSTOM
++        ForkStyle.fromStored(ForkHomeSettingsStorage.loadForkString("fork_last_style")) ?: ForkStyle.KHANFLIX
 +
 +    fun rememberLastStyle(style: ForkStyle) {
 +        ForkHomeSettingsStorage.saveForkString("fork_last_style", style.name)
@@ -282,8 +282,8 @@ index 00000000..bd9feb01
 +            updated.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.name}" },
 +        )
 +        setDisneyStyle(profileIndex, false) // the old Disney switch is retired
-+        if (style == ForkStyle.NETFLIX) {
-+            // The Netflix rows are what makes Netflix Style: make sure they are on.
++        if (style.isStreamLayout) {
++            // Curated stream-layout styles turn on the Home enhancements and card tags.
 +            setNetflixHome(true)
 +            setCardBadges(true)
 +            setTrendingRowsEnabled(true)
@@ -353,10 +353,10 @@ index 00000000..bd9feb01
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkStyle.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkStyle.kt
 new file mode 100644
-index 00000000..c5e28b72
+index 000000000..cca311c67
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkStyle.kt
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,113 @@
 +package com.nuvio.app.features.home
 +
 +import androidx.compose.material3.ColorScheme
@@ -370,15 +370,26 @@ index 00000000..c5e28b72
 +/**
 + * Fork: one look per profile (Settings > Homescreen > Style).
 + *
-+ * Netflix Style is the default for every profile (Kids included); Custom changes nothing. Max Style and
-+ * Disney+ Style were dropped on 2026-11-13: a saved Max or Disney+ choice, or the old Disney switch, reads as Netflix.
++ * KhanFliX Style is the default for new profiles (Midnight Indigo canvas with Royal Violet & Champagne Gold accents).
++ * Netflix Style preserves the #141414 + red look; Custom lets the Appearance theme decide.
++ * Max Style and Disney+ Style were dropped on 2026-11-13 and migrate to Netflix Style.
 + */
 +enum class ForkStyle(val label: String, val summary: String) {
++    KHANFLIX("KhanFliX Style", "KhanFliX midnight indigo (#0B0B1B) with royal violet & champagne gold accents, billboard, Top 10, card tags and \"Continue Watching for\" rows"),
 +    NETFLIX("Netflix Style", "Netflix's own #141414 Home with the billboard, Top 10, card tags and \"Continue Watching for\" rows"),
 +    CUSTOM("Custom", "Nothing is changed for you: your theme and switches decide the look");
 +
++    /** True for curated cinema layouts (KhanFliX Style & Netflix Style); false for raw Custom. */
++    val isStreamLayout: Boolean
++        get() = this != CUSTOM
++
 +    /** Colours for this profile's Home; [base] is returned untouched for Custom. */
 +    fun colors(base: ColorScheme): ColorScheme = when (this) {
++        KHANFLIX -> base.copy(
++            background = Color(0xFF0B0B1B),
++            surface = Color(0xFF13132B),
++            surfaceVariant = Color(0xFF1C1B3D),
++        )
 +        NETFLIX -> base.copy(
 +            // Netflix's own app colours: #141414 background, #1F1F1F and #2F2F2F raised surfaces
 +            background = Color(0xFF141414),
@@ -390,9 +401,21 @@ index 00000000..c5e28b72
 +
 +    /**
 +     * The whole app's palette for this look (Settings, Search, Library, details, the tab bar), not just Home. Custom returns
-+     * [base] untouched, so the Appearance theme keeps working as before. Netflix uses a white accent.
++     * [base] untouched, so the Appearance theme keeps working as before.
 +     */
 +    fun applyTo(base: ThemeColorPalette): ThemeColorPalette = when (this) {
++        KHANFLIX -> ThemeColorPalette(
++            secondary = Color(0xFFD6BA80),
++            secondaryVariant = Color(0xFF7864C8),
++            nativeAccentHex = "#D6BA80",
++            onSecondary = Color(0xFF0F0D1D),
++            onSecondaryVariant = Color(0xFFF5F4FA),
++            focusRing = Color(0xFFD6BA80),
++            focusBackground = Color(0xFF231F48),
++            background = Color(0xFF0B0B1B),
++            backgroundElevated = Color(0xFF13132B),
++            backgroundCard = Color(0xFF1C1B3D),
++        )
 +        NETFLIX -> ThemeColors.White.copy(
 +            background = Color(0xFF141414),
 +            backgroundElevated = Color(0xFF1F1F1F),
@@ -402,19 +425,28 @@ index 00000000..c5e28b72
 +    }
 +
 +    /**
-+     * The one spot colour of this look: progress bars and the TOP 10 / New Episode / Airs Today tags: Netflix red (Custom keeps
-+     * the same red the fork always used).
++     * Spot colour for progress bars and TOP 10 / freshness tags: Royal Violet (#6E56CF) for KhanFliX
++     * (preserves crisp white badge contrast), Netflix red (#E50914) for Netflix & Custom.
 +     */
 +    val brandColor: Color
 +        get() = when (this) {
++            KHANFLIX -> Color(0xFF6E56CF)
 +            NETFLIX, CUSTOM -> Color(0xFFE50914)
 +        }
 +
-+    /** The glow behind the wordmark on the start-up screen: Netflix red; null keeps the theme accent. */
++    /** Primary ambient glow behind the wordmark on the start-up screen. */
 +    val splashAccent: Color?
 +        get() = when (this) {
++            KHANFLIX -> Color(0xFF7864C8)
 +            NETFLIX -> Color(0xFFE50914)
 +            CUSTOM -> null
++        }
++
++    /** Optional secondary gold halo for the KhanFliX start-up screen. */
++    val splashSecondaryAccent: Color?
++        get() = when (this) {
++            KHANFLIX -> Color(0xFFD6BA80)
++            NETFLIX, CUSTOM -> null
 +        }
 +
 +    companion object {
@@ -430,7 +462,7 @@ index 00000000..c5e28b72
 +    val profileState by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsStateWithLifecycle()
 +    val styles by ForkHomeSettings.styleProfiles.collectAsStateWithLifecycle()
 +    val index = profileState.activeProfile?.profileIndex ?: 1
-+    return styles[index] ?: ForkStyle.NETFLIX
++    return styles[index] ?: ForkStyle.KHANFLIX
 +}
 +
 +/** The active profile's [ForkStyle], read outside composition (the tags and progress bars that draw in the style's colour). */
@@ -439,7 +471,7 @@ index 00000000..c5e28b72
 +    return ForkHomeSettings.styleFor(com.nuvio.app.features.profiles.ProfileRepository.state.value.activeProfile?.profileIndex ?: 1)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
-index afa51be0..d8fe5175 100644
+index afa51be0a..c12d74ea2 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 @@ -46,6 +46,10 @@ import com.nuvio.app.features.home.HomeCatalogSettingsItem
@@ -562,12 +594,12 @@ index afa51be0..d8fe5175 100644
 +                        isTablet = isTablet,
 +                        onCheckedChange = ForkHomeSettings::setNetflixHome,
 +                    )
-+                    // Fork: Style, per profile: Netflix Style (the default) or Custom.
++                    // Fork: Style, per profile: KhanFliX Style (the default), Netflix Style or Custom.
 +                    val forkStyleProfileState by com.nuvio.app.features.profiles.ProfileRepository.state
 +                        .collectAsStateWithLifecycle()
 +                    val forkStyleIndex = forkStyleProfileState.activeProfile?.profileIndex ?: 1
 +                    val forkStyleProfiles by ForkHomeSettings.styleProfiles.collectAsStateWithLifecycle()
-+                    val forkCurrentStyle = forkStyleProfiles[forkStyleIndex] ?: ForkStyle.NETFLIX
++                    val forkCurrentStyle = forkStyleProfiles[forkStyleIndex] ?: ForkStyle.KHANFLIX
 +                    SettingsGroupDivider(isTablet = isTablet)
 +                    SettingsChipRow(
 +                        title = "Style",
@@ -608,7 +640,7 @@ index afa51be0..d8fe5175 100644
          if (isCatalogLoading && items.isEmpty()) {
              Box(
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt
-index 7db39ac7..2f6d85fa 100644
+index 7db39ac76..2f6d85fa7 100644
 --- a/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt
 +++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt
 @@ -32,23 +32,28 @@ internal actual fun NuvioAsyncImage(
@@ -649,7 +681,7 @@ index 7db39ac7..2f6d85fa 100644
                  bitmap = state.bitmap,
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.ios.kt
 new file mode 100644
-index 00000000..16ee6aab
+index 000000000..16ee6aab8
 --- /dev/null
 +++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.ios.kt
 @@ -0,0 +1,67 @@

@@ -200,6 +200,96 @@ def install_art(root: Path, mapping: dict, optional: set | None = None):
                 note(path, 1)
 
 
+def replace_if_present(path: Path, old: str, new: str) -> bool:
+    if not path.is_file():
+        return False
+    s = path.read_text(encoding="utf-8")
+    if old not in s or new in s:
+        return False
+    path.write_text(s.replace(old, new, 1), encoding="utf-8")
+    note(path, 1)
+    return True
+
+
+def rebrand_mobile_theme(root: Path):
+    """Applies KhanFliX's signature midnight-indigo, violet, and champagne-gold palette and edition footer."""
+    replace_if_present(
+        root / "composeApp/src/androidMain/res/values/colors.xml",
+        '<color name="nuvio_background">#0D0D0D</color>',
+        '<color name="nuvio_background">#0B0B1B</color>',
+    )
+    custom_theme = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/CustomThemeColors.kt"
+    if custom_theme.is_file():
+        s = custom_theme.read_text(encoding="utf-8")
+        s2 = (
+            s.replace("val first: Int = 0xB75AFF", "val first: Int = 0x175880")
+            .replace("val second: Int = 0xEC70A9", "val second: Int = 0x7864C8")
+            .replace("val third: Int = 0xFFB37A", "val third: Int = 0xD6BA80")
+        )
+        if s2 != s:
+            custom_theme.write_text(s2, encoding="utf-8")
+            note(custom_theme, 1)
+
+    theme_colors = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ThemeColors.kt"
+    if theme_colors.is_file():
+        s = theme_colors.read_text(encoding="utf-8")
+        old_white = """    val White = ThemeColorPalette(
+        secondary = Color(0xFFF5F5F5),
+        secondaryVariant = Color(0xFFE0E0E0),
+        nativeAccentHex = "#F5F5F5",
+        onSecondary = Color(0xFF111111),
+        onSecondaryVariant = Color(0xFF111111),
+        focusRing = Color(0xFFFFFFFF),
+        focusBackground = Color(0xFF303030),
+        background = Color(0xFF0D0D0D),
+        backgroundElevated = Color(0xFF1A1A1A),
+        backgroundCard = Color(0xFF222222),
+    )"""
+        new_white = """    val White = ThemeColorPalette(
+        secondary = Color(0xFFF4F1EA),
+        secondaryVariant = Color(0xFFD6BA80),
+        nativeAccentHex = "#F4F1EA",
+        onSecondary = Color(0xFF0E0D1D),
+        onSecondaryVariant = Color(0xFF0E0D1D),
+        focusRing = Color(0xFFD6BA80),
+        focusBackground = Color(0xFF231F48),
+        background = Color(0xFF0B0B1B),
+        backgroundElevated = Color(0xFF13132B),
+        backgroundCard = Color(0xFF1C1B3B),
+    )"""
+        if old_white in s:
+            theme_colors.write_text(s.replace(old_white, new_white, 1), encoding="utf-8")
+            note(theme_colors, 1)
+
+    replace_if_present(
+        root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt",
+        "outline = Color(0xFF252A2A),",
+        "outline = Color(0xFF26244A),",
+    )
+
+    about_page = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AboutSettingsPage.kt"
+    if about_page.is_file():
+        s = about_page.read_text(encoding="utf-8")
+        anchor = "text = stringResource(Res.string.compose_about_made_with),"
+        edition_line = (
+            '            Text(\n'
+            '                text = "KhanFliX Signature · Built on Nuvio Core",\n'
+            '                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),\n'
+            '                style = MaterialTheme.typography.labelMedium,\n'
+            '                color = androidx.compose.ui.graphics.Color(0xFFD6BA80),\n'
+            '                textAlign = TextAlign.Center,\n'
+            '            )\n'
+            '            Text(\n'
+            '                text = stringResource(Res.string.compose_about_made_with),'
+        )
+        if "KhanFliX Signature" not in s and f"            Text(\n                {anchor}" in s:
+            about_page.write_text(
+                s.replace(f"            Text(\n                {anchor}", edition_line, 1),
+                encoding="utf-8",
+            )
+            note(about_page, 1)
+
+
 def ios(root: Path):
     drawables = "composeApp/src/commonMain/composeResources/drawable"
     install_art(root, {
@@ -247,6 +337,7 @@ def ios(root: Path):
         rebrand_strings_xml(xml)
     for xml in sorted((root / "androidApp/src").glob("*/res/values*/strings*.xml")):
         rebrand_strings_xml(xml)
+    rebrand_mobile_theme(root)
 
 
 def tvos(root: Path):

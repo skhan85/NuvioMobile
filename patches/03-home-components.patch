@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt
-index e8e2d83b..4872e437 100644
+index e8e2d83b8..35bcc35bf 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt
 @@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
@@ -10,7 +10,7 @@ index e8e2d83b..4872e437 100644
  import com.nuvio.app.core.ui.NuvioShelfSection
  import com.nuvio.app.core.ui.NuvioViewAllPillSize
  import com.nuvio.app.core.ui.PosterRowImagePrefetchEffect
-@@ -79,9 +80,25 @@ private fun HomeCatalogRowSectionContent(
+@@ -79,9 +80,24 @@ private fun HomeCatalogRowSectionContent(
          }
      }
      PosterRowImagePrefetchEffect(state = rowState, targets = prefetchTargets)
@@ -23,9 +23,8 @@ index e8e2d83b..4872e437 100644
 +        posterCardStyle.heightDp.dp
 +    }
  
-+    // Fork: Netflix Style drops the " - Movies" / " - Series" type suffix from row names.
-+    val forkNetflix = com.nuvio.app.features.home.rememberForkActiveStyle() ==
-+        com.nuvio.app.features.home.ForkStyle.NETFLIX
++    // Fork: curated stream styles drop the " - Movies" / " - Series" type suffix from row names.
++    val forkNetflix = com.nuvio.app.features.home.rememberForkActiveStyle().isStreamLayout
 +    val shownTitle = if (forkNetflix) {
 +        section.title.replace(Regex("""\s+[-–]\s+(Movies?|Series|Shows?|TV|Anime|Films?)$""", RegexOption.IGNORE_CASE), "")
 +    } else {
@@ -37,7 +36,7 @@ index e8e2d83b..4872e437 100644
          entries = entries,
          modifier = modifier,
          headerHorizontalPadding = sectionPadding,
-@@ -91,6 +108,7 @@ private fun HomeCatalogRowSectionContent(
+@@ -91,6 +107,7 @@ private fun HomeCatalogRowSectionContent(
          key = { item -> item.stableKey() },
          state = rowState,
      ) { item ->
@@ -45,7 +44,7 @@ index e8e2d83b..4872e437 100644
          HomePosterCard(
              item = item,
              useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
-@@ -102,5 +120,6 @@ private fun HomeCatalogRowSectionContent(
+@@ -102,5 +119,6 @@ private fun HomeCatalogRowSectionContent(
              onClick = onPosterClick?.let { { it(item) } },
              onLongClick = onPosterLongClick?.let { { it(item) } },
          )
@@ -53,7 +52,7 @@ index e8e2d83b..4872e437 100644
      }
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
-index c0406a9e..c89e05f6 100644
+index c0406a9ef..526cd0dc1 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
 @@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
@@ -86,7 +85,7 @@ index c0406a9e..c89e05f6 100644
  
  @Composable
  fun HomeCollectionRowSection(
-@@ -123,7 +130,16 @@ private fun CollectionFolderCard(
+@@ -123,7 +130,20 @@ private fun CollectionFolderCard(
          modifier = modifier.width(cardWidth),
          verticalArrangement = Arrangement.spacedBy(6.dp),
      ) {
@@ -96,15 +95,19 @@ index c0406a9e..c89e05f6 100644
 +        val forkStyle = rememberForkActiveStyle()
 +        val shapeCorner = RoundedCornerShape(
 +            when (forkStyle) {
-+                ForkStyle.NETFLIX -> 4.dp
++                ForkStyle.KHANFLIX, ForkStyle.NETFLIX -> 4.dp
 +                ForkStyle.CUSTOM -> posterCardStyle.cornerRadiusDp.dp
 +            },
 +        )
-+        val forkBorder: BorderStroke? = null
++        val forkBorder: BorderStroke? = if (forkStyle == ForkStyle.KHANFLIX) {
++            androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFFD6BA80).copy(alpha = 0.28f))
++        } else {
++            null
++        }
          val imageUrl = collectionFolderCardImageUrl(folder)
          Card(
              modifier = Modifier
-@@ -140,23 +156,92 @@ private fun CollectionFolderCard(
+@@ -140,23 +160,92 @@ private fun CollectionFolderCard(
              elevation = CardDefaults.cardElevation(
                  defaultElevation = 2.dp,
              ),
@@ -116,9 +119,9 @@ index c0406a9e..c89e05f6 100644
              ) {
                  when {
 +                    forkStyle != ForkStyle.CUSTOM -> {
-+                        // Fork: Netflix Style shows a plain tile with the name instead of
-+                        // the imported cover art (whose baked-in text and outlines don't suit them).
++                        // Fork: curated stream styles show a backdrop tile with the folder name on top.
 +                        val tileColors = when (forkStyle) {
++                            ForkStyle.KHANFLIX -> listOf(androidx.compose.ui.graphics.Color(0xFF1F1D42), androidx.compose.ui.graphics.Color(0xFF13132B))
 +                            else -> listOf(androidx.compose.ui.graphics.Color(0xFF2F2F2F), androidx.compose.ui.graphics.Color(0xFF1F1F1F))
 +                        }
 +                        // The first title's backdrop sits under the name; the plain gradient shows until it loads.
@@ -207,7 +210,7 @@ index c0406a9e..c89e05f6 100644
                      }
                      !folder.coverEmoji.isNullOrBlank() -> {
                          Text(
-@@ -184,7 +269,7 @@ private fun CollectionFolderCard(
+@@ -184,7 +273,7 @@ private fun CollectionFolderCard(
              }
          }
  
@@ -217,7 +220,7 @@ index c0406a9e..c89e05f6 100644
                  text = folder.title,
                  style = MaterialTheme.typography.bodyMedium,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
-index abb8ca38..7b8bb138 100644
+index abb8ca386..7b8bb1380 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 @@ -1,5 +1,10 @@
@@ -482,7 +485,7 @@ index abb8ca38..7b8bb138 100644
  private fun ArtworkPanel(
      imageUrl: String?,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
-index 340dccee..3ec6b403 100644
+index 340dcceef..8755de8bf 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 @@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
@@ -493,26 +496,32 @@ index 340dccee..3ec6b403 100644
  import androidx.lifecycle.compose.collectAsStateWithLifecycle
  import coil3.SingletonImageLoader
  import coil3.compose.AsyncImage
-@@ -700,8 +701,10 @@ private fun HeroPageIndicator(
+@@ -700,8 +701,15 @@ private fun HeroPageIndicator(
      pagerState: PagerState,
      coroutineScope: CoroutineScope,
  ) {
-+    val forkDashes = com.nuvio.app.features.home.rememberForkActiveStyle() ==
-+        com.nuvio.app.features.home.ForkStyle.NETFLIX
++    val forkStyle = com.nuvio.app.features.home.rememberForkActiveStyle()
++    val forkDashes = forkStyle.isStreamLayout
++    val indicatorColor = if (forkStyle == com.nuvio.app.features.home.ForkStyle.KHANFLIX) {
++        androidx.compose.ui.graphics.Color(0xFFD6BA80)
++    } else {
++        MaterialTheme.colorScheme.onBackground
++    }
      Row(
 -        horizontalArrangement = Arrangement.spacedBy(8.dp),
 +        horizontalArrangement = Arrangement.spacedBy(if (forkDashes) 5.dp else 8.dp),
          verticalAlignment = Alignment.CenterVertically,
      ) {
          repeat(itemCount) { index ->
-@@ -715,13 +718,14 @@ private fun HeroPageIndicator(
+@@ -715,13 +723,14 @@ private fun HeroPageIndicator(
                              )
                          }
                      }
 -                    .clip(CircleShape)
-+                    // Fork: Netflix Style shows short dashes instead of dots.
+-                    .background(MaterialTheme.colorScheme.onBackground)
++                    // Fork: curated stream styles show short dashes instead of dots.
 +                    .clip(if (forkDashes) RoundedCornerShape(1.5.dp) else CircleShape)
-                     .background(MaterialTheme.colorScheme.onBackground)
++                    .background(indicatorColor)
                      .graphicsLayer {
                          alpha = 0.35f + (0.57f * activeFraction)
                      }
@@ -523,15 +532,14 @@ index 340dccee..3ec6b403 100644
              )
          }
      }
-@@ -829,6 +833,31 @@ private fun HeroContentBlock(
+@@ -829,6 +838,30 @@ private fun HeroContentBlock(
              .animateContentSize(),
          horizontalAlignment = if (layout.isTablet) Alignment.Start else Alignment.CenterHorizontally,
      ) {
-+        // Fork: Netflix Style marks the banner FILM / SERIES above the title (a red bar, not the service's mark).
-+        val forkNetflixStyle = com.nuvio.app.features.home.rememberForkActiveStyle() ==
-+            com.nuvio.app.features.home.ForkStyle.NETFLIX
++        // Fork: curated stream styles mark the banner FILM / SERIES above the title.
++        val forkBannerStyle = com.nuvio.app.features.home.rememberForkActiveStyle()
 +        val forkIsSeries = item.type.equals("series", ignoreCase = true) || item.type.equals("tv", ignoreCase = true)
-+        if (forkNetflixStyle) {
++        if (forkBannerStyle.isStreamLayout) {
 +            Row(
 +                verticalAlignment = Alignment.CenterVertically,
 +                horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -541,7 +549,7 @@ index 340dccee..3ec6b403 100644
 +                    modifier = Modifier
 +                        .width(3.dp)
 +                        .height(14.dp)
-+                        .background(androidx.compose.ui.graphics.Color(0xFFE50914), RoundedCornerShape(1.dp)),
++                        .background(forkBannerStyle.brandColor, RoundedCornerShape(1.dp)),
 +                )
 +                Text(
 +                    text = if (forkIsSeries) "SERIES" else "FILM",
@@ -555,7 +563,7 @@ index 340dccee..3ec6b403 100644
          if (logoUrl != null && !logoLoadError) {
              AsyncImage(
                  model = logoUrl,
-@@ -899,6 +928,46 @@ private fun HeroContentBlock(
+@@ -899,6 +932,46 @@ private fun HeroContentBlock(
              showMdbListRatings = showMdbListRatings,
          )
  
@@ -603,7 +611,7 @@ index 340dccee..3ec6b403 100644
              Spacer(modifier = Modifier.height(10.dp))
              Text(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt
-index df86bf7b..98b2de88 100644
+index df86bf7b2..dc334ebe0 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt
 @@ -8,6 +8,7 @@ import com.nuvio.app.core.ui.NuvioPosterShape
@@ -632,9 +640,9 @@ index df86bf7b..98b2de88 100644
 -        bottomLeftLogoUrl = if (isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank()) item.logo else null,
 -        bottomLeftText = if (isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank() && item.logo.isNullOrBlank() && !posterCardStyle.hideLabelsEnabled) item.name else null,
 +        // Fork: don't repeat the title under a wide card that already shows it (logo or name) on the art,
-+        // and in Netflix Style show no caption under posters at all (the artwork carries the title).
++        // and in curated stream styles show no caption under posters at all (the artwork carries the title).
 +        showTitleBelow = !posterCardStyle.hideLabelsEnabled && logoOnArt.isNullOrBlank() && nameOnArt == null &&
-+            com.nuvio.app.features.home.rememberForkActiveStyle() != com.nuvio.app.features.home.ForkStyle.NETFLIX,
++            !com.nuvio.app.features.home.rememberForkActiveStyle().isStreamLayout,
 +        bottomLeftLogoUrl = logoOnArt,
 +        bottomLeftText = nameOnArt,
          isWatched = isWatched,
@@ -646,7 +654,7 @@ index df86bf7b..98b2de88 100644
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/RemainingEpisodes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/RemainingEpisodes.kt
 new file mode 100644
-index 00000000..26dcc168
+index 000000000..26dcc1682
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/RemainingEpisodes.kt
 @@ -0,0 +1,136 @@
@@ -788,7 +796,7 @@ index 00000000..26dcc168
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/Top10Rank.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/Top10Rank.kt
 new file mode 100644
-index 00000000..03843544
+index 000000000..038435445
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/Top10Rank.kt
 @@ -0,0 +1,62 @@

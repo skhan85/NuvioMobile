@@ -1,8 +1,8 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
-index 88f5dddd..86b887c0 100644
+index 88f5ddddb..c25a88a6a 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
-@@ -69,13 +69,19 @@ internal fun AppIntroContent(modifier: Modifier = Modifier) {
+@@ -69,16 +69,22 @@ internal fun AppIntroContent(modifier: Modifier = Modifier) {
          )
      }
  
@@ -23,9 +23,81 @@ index 88f5dddd..86b887c0 100644
 +        val accent = forkIntroStyle.splashAccent ?: MaterialTheme.nuvio.colors.accent
          Box(
              modifier = Modifier
-                 .size(190.dp)
+-                .size(190.dp)
++                .size(210.dp)
+                 .graphicsLayer {
+                     alpha = glowAlpha.value
+                     translationX = cos(driftAngle) * driftRadiusPx
+@@ -87,22 +93,56 @@ internal fun AppIntroContent(modifier: Modifier = Modifier) {
+                 .background(
+                     brush = Brush.radialGradient(
+                         colorStops = arrayOf(
+-                            0.0f to accent.copy(alpha = 0.28f),
+-                            0.35f to accent.copy(alpha = 0.14f),
++                            0.0f to accent.copy(alpha = 0.32f),
++                            0.35f to accent.copy(alpha = 0.15f),
+                             0.7f to accent.copy(alpha = 0.03f),
+                             1.0f to Color.Transparent,
+                         ),
+                     ),
+                 ),
+         )
+-        AppBrandWordmark(
+-            modifier = Modifier
+-                .height(52.dp)
+-                .graphicsLayer {
+-                    alpha = wordmarkAlpha.value
+-                    scaleX = wordmarkScale.value
+-                    scaleY = wordmarkScale.value
+-                },
+-        )
++        val secondaryHalo = forkIntroStyle.splashSecondaryAccent
++        if (secondaryHalo != null) {
++            Box(
++                modifier = Modifier
++                    .size(165.dp)
++                    .graphicsLayer {
++                        alpha = glowAlpha.value * 0.9f
++                        translationX = -cos(driftAngle) * driftRadiusPx * 0.75f
++                        translationY = -sin(driftAngle) * driftRadiusPx * 0.45f
++                    }
++                    .background(
++                        brush = Brush.radialGradient(
++                            colorStops = arrayOf(
++                                0.0f to secondaryHalo.copy(alpha = 0.22f),
++                                0.45f to secondaryHalo.copy(alpha = 0.08f),
++                                1.0f to Color.Transparent,
++                            ),
++                        ),
++                    ),
++            )
++        }
++        androidx.compose.foundation.layout.Column(
++            horizontalAlignment = Alignment.CenterHorizontally,
++            modifier = Modifier.graphicsLayer {
++                alpha = wordmarkAlpha.value
++                scaleX = wordmarkScale.value
++                scaleY = wordmarkScale.value
++            },
++        ) {
++            AppBrandWordmark(
++                modifier = Modifier.height(52.dp),
++            )
++            if (secondaryHalo != null) {
++                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(10.dp))
++                androidx.compose.material3.Text(
++                    text = "PRIVATE CINEMA",
++                    color = secondaryHalo.copy(alpha = 0.85f),
++                    fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
++                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
++                    letterSpacing = androidx.compose.ui.unit.TextUnit(3.5f, androidx.compose.ui.unit.TextUnitType.Sp),
++                )
++            }
++        }
+     }
+ }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
-index 043aa3d1..b67e1e3e 100644
+index 043aa3d11..b67e1e3e4 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
 @@ -147,6 +147,10 @@ internal data class AppTabRequests(
@@ -59,7 +131,7 @@ index 043aa3d1..b67e1e3e 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index a5294af3..6ea82132 100644
+index a5294af3d..6ea821325 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -258,7 +330,7 @@ index a5294af3..6ea82132 100644
                  modifier = Modifier
                      .align(Alignment.TopCenter)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
-index a6ccd5fd..6ed0a0c8 100644
+index a6ccd5fd8..6ed0a0c87 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
 @@ -209,6 +209,24 @@ internal fun LazyListScope.advancedSettingsContent(
