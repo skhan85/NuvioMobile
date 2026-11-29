@@ -15,7 +15,11 @@ Test it locally on a patched source tree: `python3 branding/rebrand.py ios|tvos 
 ## Artwork
 
 `assets/` holds the KhanFliX icon and logo files; `rebrand.py` copies them over the upstream
-artwork at build time (the app icon, and on Apple TV also the layered icon, the Top Shelf
+artwork at build time (the app icon; on iPhone also the in-app logo, every
+`app_logo_wordmark*.png`, from `assets/ios-wordmark.png`; and on Apple TV also the layered icon, the Top Shelf
 banners and the launch-screen logo). `assets/icon-source-1024.png` is the original icon;
 `make_assets.py` is the script that made the other sizes from it (run it in a folder holding
 that file as `khanflix-icon-1024.png`, with the path to Inter in it adjusted).
+
+`assets/ios-wordmark.png` is the Apple TV launch-screen logo (triangle-K and "KHANFLIX") cropped
+and fitted to the size of upstream's 1085×344 wordmark images.

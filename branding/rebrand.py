@@ -184,6 +184,13 @@ def ios(root: Path):
     install_art(root, {
         "ios-icon-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png"],
     })
+    # The "nuvio" logo drawn in the app (profile picker and elsewhere) is one picture per icon
+    # colour / theme (app_logo_wordmark*.png); every one gets the KhanFliX logo.
+    drawables = "composeApp/src/commonMain/composeResources/drawable"
+    wordmarks = sorted((root / drawables).glob("app_logo_wordmark*.png"))
+    if not wordmarks:
+        sys.exit(f"::error::rebrand: no {drawables}/app_logo_wordmark*.png found; upstream moved its logo.")
+    install_art(root, {"ios-wordmark.png": [str(w.relative_to(root)) for w in wordmarks]})
     config = root / "iosApp/Configuration/Config.xcconfig"
     s = config.read_text(encoding="utf-8")
     if "INFOPLIST_KEY_CFBundleDisplayName" not in s:
