@@ -1,0 +1,61 @@
+name: Auto-Rebase Patches
+
+# Refreshes patches/BASE and patches/*.patch against luqmanfadlli/NuvioMobile-Enhanced
+# (`enhanced`) cleanly (including auto-resolving safe diff3 additive/whitespace/strings.xml
+# conflicts) so patch drift stays near zero.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 18 * * *"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: auto-rebase-patches-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    name: Refresh patches onto upstream
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM_URL: https://github.com/luqmanfadlli/NuvioMobile-Enhanced.git
+      UPSTREAM_BRANCH: enhanced
+      TARGET_BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Check out fork
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+          fetch-depth: 0
+
+      - name: Test patch rebaser
+        run: python3 scripts/test_rebase_patches.py -v
+
+      - name: Refresh patches onto upstream HEAD
+        run: |
+          set -euo pipefail
+          python3 scripts/rebase_patches.py refresh \
+            --upstream-url "${UPSTREAM_URL}" \
+            --upstream-branch "${UPSTREAM_BRANCH}" \
+            --patches patches
+
+      - name: Commit, push, and trigger release build if updated
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain patches/)" ]]; then
+            echo "patches are already up to date with upstream."
+            exit 0
+          fi
+          new_base="$(cut -c1-7 patches/BASE)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches/
+          git commit -m "Auto-rebase patches onto upstream ${new_base}"
+          git push origin "HEAD:${TARGET_BRANCH}"
+          # Pushes using GITHUB_TOKEN do not start other workflows automatically.
+          gh workflow run infuse-fork-release.yml --ref "${TARGET_BRANCH}"
