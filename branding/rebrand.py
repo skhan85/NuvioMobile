@@ -38,7 +38,7 @@ WORD = re.compile(r"\bNuvio\b(?![-\w])(?!\s+(?:" + PROTECTED_NEXT + r")\b)(?!['â
 # String keys whose text credits Nuvio or describes the Nuvio service; never renamed.
 PROTECTED_KEY = re.compile(
     r"licen[cs]e|attribution|community|membership|supporter|support_nuvio|patreon|donat|"
-    r"credits|made_with|privacy|terms|server|backend|official|^auth_|reauth|sign_in|debrid_device|tv_login",
+    r"credits|made_with|privacy|terms|server|backend|official|^auth_|reauth|sign_in|tv_login",
     re.IGNORECASE,
 )
 
@@ -48,7 +48,7 @@ changed = {}
 # "NuvioTV" (one word) is this app too, except where it names the upstream project's
 # releases and installers.
 TV_WORD = re.compile(r"\bNuvioTV\b(?! Top Shelf)")
-TV_PROTECTED_KEY = re.compile(r"release|update|atvloadly|sideload|announcement|github", re.IGNORECASE)
+TV_PROTECTED_KEY = re.compile(r"release|update|announcement|github", re.IGNORECASE)
 
 
 def rename(text: str, key: str = "") -> str:
@@ -130,10 +130,14 @@ def rebrand_catalog_json(path: Path):
 # A Swift string literal (no interpolation of nested quotes) used as visible text:
 # L10n fallbacks, Text("..."), .alert("..."), Label("..."), Button("..."), navigationTitle("...").
 SWIFT_VISIBLE = re.compile(
-    r'((?:fallback:\s*|\bText\(\s*|\.alert\(\s*|\bLabel\(\s*|\bButton\(\s*|\.navigationTitle\(\s*|'
-    r'\btitle:\s*|\bsubtitle:\s*|\bmessage:\s*|\bdetail:\s*|\bfooter:\s*)")((?:[^"\\\n]|\\.)*)(")'
+    r'((?:\bText\(\s*|\.alert\(\s*|\bLabel\(\s*|\bButton\(\s*|\.navigationTitle\(\s*|'
+    r'\btitle:\s*|\bsubtitle:\s*|\bmessage:\s*|\bdetail:\s*|\bfooter:\s*|'
+    r'\bnotice\s*=\s*|\bupdateStatus\s*=\s*|\.unavailable\(\s*)")((?:[^"\\\n]|\\.)*)(")'
 )
-SWIFT_KEY = re.compile(r'L10n\.string\(\s*"([^"]+)"\s*,\s*$')
+SWIFT_MULTILINE_L10N = re.compile(
+    r'(L10n\.(?:string|format)\(\s*"([^"]+)"\s*,\s*(?:[^)]*?\n\s*)?fallback:\s*")((?:[^"\\]|\\.)*)(")',
+    re.S,
+)
 
 
 def rebrand_swift(path: Path):
@@ -141,6 +145,18 @@ def rebrand_swift(path: Path):
     if "Nuvio" not in s:
         return
     count = 0
+
+    def ml_repl(m):
+        nonlocal count
+        key, body = m.group(2), m.group(3)
+        if PROTECTED_KEY.search(key):
+            return m.group(0)
+        new = rename(body, key)
+        if new != body:
+            count += 1
+        return m.group(1) + new + m.group(4)
+
+    s = SWIFT_MULTILINE_L10N.sub(ml_repl, s)
     out = []
     for line in s.split("\n"):
         stripped = line.lstrip()
@@ -150,9 +166,8 @@ def rebrand_swift(path: Path):
 
         def repl(m):
             nonlocal count
-            # Keep a fallback whose key credits or names the Nuvio service.
             prefix = line[: m.start()]
-            key = re.search(r'L10n\.string\(\s*"([^"]+)"', prefix)
+            key = re.search(r'L10n\.(?:string|format)\(\s*"([^"]+)"', prefix)
             if key and PROTECTED_KEY.search(key.group(1)):
                 return m.group(0)
             new = rename(m.group(2), key.group(1) if key else "update")
@@ -165,15 +180,20 @@ def rebrand_swift(path: Path):
     note(path, count)
 
 
-def install_art(root: Path, mapping: dict):
+def install_art(root: Path, mapping: dict, optional: set | None = None):
     """Copies the KhanFliX artwork from branding/assets over the upstream files."""
+    optional = optional or set()
     for asset, targets in mapping.items():
         source = ASSETS / asset
         if not source.is_file():
+            if asset in optional:
+                continue
             sys.exit(f"::error::rebrand: missing artwork branding/assets/{asset}")
         for target in targets:
             path = root / target
             if not path.is_file():
+                if asset in optional or target in optional:
+                    continue
                 sys.exit(f"::error::rebrand: {target} not found; upstream moved its artwork.")
             if path.read_bytes() != source.read_bytes():
                 shutil.copyfile(source, path)
@@ -181,12 +201,26 @@ def install_art(root: Path, mapping: dict):
 
 
 def ios(root: Path):
+    drawables = "composeApp/src/commonMain/composeResources/drawable"
     install_art(root, {
         "ios-icon-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png"],
     })
+    alt_art = {
+        "ios-icon-arctic-blue-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIconArcticBlue.appiconset/app-icon-1024.png"],
+        "ios-icon-copper-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIconCopper.appiconset/app-icon-1024.png"],
+        "ios-icon-emerald-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIconEmerald.appiconset/app-icon-1024.png"],
+        "ios-icon-graphite-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIconGraphite.appiconset/app-icon-1024.png"],
+        "ios-icon-rose-gold-1024.png": ["iosApp/iosApp/Assets.xcassets/AppIconRoseGold.appiconset/app-icon-1024.png"],
+        "ios-icon-original-256.png": [f"{drawables}/app_icon_original.png"],
+        "ios-icon-arctic-blue-256.png": [f"{drawables}/app_icon_arctic_blue.png"],
+        "ios-icon-copper-256.png": [f"{drawables}/app_icon_copper.png"],
+        "ios-icon-emerald-256.png": [f"{drawables}/app_icon_emerald.png"],
+        "ios-icon-graphite-256.png": [f"{drawables}/app_icon_graphite.png"],
+        "ios-icon-rose-gold-256.png": [f"{drawables}/app_icon_rose_gold.png"],
+    }
+    install_art(root, alt_art, optional=set(alt_art.keys()) | {t for ts in alt_art.values() for t in ts})
     # The "nuvio" logo drawn in the app (profile picker and elsewhere) is one picture per icon
     # colour / theme (app_logo_wordmark*.png); every one gets the KhanFliX logo.
-    drawables = "composeApp/src/commonMain/composeResources/drawable"
     wordmarks = sorted((root / drawables).glob("app_logo_wordmark*.png"))
     if not wordmarks:
         sys.exit(f"::error::rebrand: no {drawables}/app_logo_wordmark*.png found; upstream moved its logo.")
@@ -210,6 +244,8 @@ def ios(root: Path):
     for xml in sorted((root / "composeApp/src/commonMain/composeResources").glob("values*/strings*.xml")):
         rebrand_strings_xml(xml)
     for xml in sorted((root / "composeApp/src/androidMain/res").glob("values*/strings*.xml")):
+        rebrand_strings_xml(xml)
+    for xml in sorted((root / "androidApp/src").glob("*/res/values*/strings*.xml")):
         rebrand_strings_xml(xml)
 
 

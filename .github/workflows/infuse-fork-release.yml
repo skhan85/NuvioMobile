@@ -195,7 +195,9 @@ jobs:
       # and new upstream text is renamed too). See branding/rebrand.py.
       - name: Rename the app to KhanFliX
         working-directory: src
-        run: python3 ../fork/branding/rebrand.py ios .
+        run: |
+          python3 ../fork/branding/test_rebrand.py
+          python3 ../fork/branding/rebrand.py ios .
 
       - name: Prepare runtime config
         run: touch src/local.properties
@@ -321,7 +323,9 @@ jobs:
       # and new upstream text is renamed too). See branding/rebrand.py.
       - name: Rename the app to KhanFliX
         working-directory: src
-        run: python3 ../fork/branding/rebrand.py ios .
+        run: |
+          python3 ../fork/branding/test_rebrand.py
+          python3 ../fork/branding/rebrand.py ios .
 
       - name: Write runtime config
         env:
@@ -445,6 +449,6 @@ jobs:
           gh release create "${TAG}" "${dst}" \
             --repo "${GITHUB_REPOSITORY}" \
             --target "${{ github.ref_name }}" \
-            --title "Nuvio Enhanced ${VERSION} (Infuse fork)" \
+            --title "KhanFliX ${VERSION} (Infuse fork)" \
             --notes "${notes}" \
             || gh release upload "${TAG}" "${dst}" --clobber --repo "${GITHUB_REPOSITORY}"
