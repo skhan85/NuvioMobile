@@ -697,7 +697,7 @@ index 000000000..6198594f8
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt
 new file mode 100644
-index 000000000..fe24b8e66
+index 000000000..80665f65c
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt
 @@ -0,0 +1,506 @@
@@ -1425,7 +1425,7 @@ index 000000000..225c6bf7d
 +    internal fun matches(a: String, b: String): Boolean = key(a) == key(b)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
-index c93a0ecac..965b30fac 100644
+index af3fa59f1..67df0c1bf 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
 @@ -28,6 +28,8 @@ import kotlinx.coroutines.delay
