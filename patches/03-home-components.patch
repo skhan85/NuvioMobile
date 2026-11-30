@@ -586,8 +586,8 @@ index 340dcceef..8755de8bf 100644
 +            )
 +        }
 +
-+        // Fork: Netflix Style — "1h 36m  ·  Ends at 9:42 PM" for movies.
-+        if (forkNetflixStyle) {
++        // Fork: curated stream styles — "1h 36m  ·  Ends at 9:42 PM" for movies.
++        if (forkBannerStyle.isStreamLayout) {
 +            val forkRuntime = item.runtime ?: details?.runtime
 +            val forkLine = listOfNotNull(
 +                com.nuvio.app.features.details.formatRuntimeForDisplay(forkRuntime),
