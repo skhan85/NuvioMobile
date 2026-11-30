@@ -197,7 +197,22 @@ jobs:
 
       - name: Compile commonMain and androidMain Kotlin
         working-directory: src
-        run: ./gradlew :composeApp:compileCommonMainKotlinMetadata :composeApp:compileAndroidMain -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
+        run: |
+          set +e
+          ./gradlew :composeApp:compileCommonMainKotlinMetadata :composeApp:compileAndroidMain -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ "$status" -ne 0 ]]; then
+            {
+              grep -E "^e: " build.log | head -n 15
+              grep -E "^(FAILURE:|\\* What went wrong:|> Task .* FAILED|Execution failed)" build.log | head -n 10
+            } | head -n 20 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            rm -f build.log
+            exit "$status"
+          fi
+          rm -f build.log
 
   build:
     name: Build unsigned iOS IPA
