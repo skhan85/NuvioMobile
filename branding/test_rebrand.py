@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Unit tests and asset sanity checks for KhanFliX branding/rebrand.py."""
+import json
 import struct
 import tempfile
 import unittest
@@ -16,11 +17,26 @@ def png_size(path: Path) -> tuple[int, int]:
 
 
 class RebrandTests(unittest.TestCase):
-    def test_rename_preserves_service_phrases_and_renames_app(self):
+    def test_rename_scrubs_all_visible_nuvio_and_preserves_urls(self):
         self.assertEqual(rebrand.rename("Welcome to Nuvio"), "Welcome to KhanFliX")
         self.assertEqual(rebrand.rename("Nuvio Enhanced"), "KhanFliX")
-        self.assertEqual(rebrand.rename("Sign in to your Nuvio account"), "Sign in to your Nuvio account")
-        self.assertEqual(rebrand.rename("Sync via Nuvio Sync"), "Sync via Nuvio Sync")
+        self.assertEqual(rebrand.rename("Nuvio Mobile"), "KhanFliX")
+        self.assertEqual(rebrand.rename("Sign in to your Nuvio account"), "Sign in to your KhanFliX account")
+        self.assertEqual(rebrand.rename("Sync via Nuvio Sync"), "Sync via KhanFliX Sync")
+        self.assertEqual(rebrand.rename("Nuvio Library"), "KhanFliX Library")
+        self.assertEqual(rebrand.rename("Nuvio Supporter Membership"), "KhanFliX Supporter Membership")
+        self.assertEqual(rebrand.rename("Support Nuvio"), "Support KhanFliX")
+        self.assertEqual(rebrand.rename("Open nuvio.tv/link"), "Open nuvio.tv/link")
+        self.assertEqual(
+            rebrand.rename("api.nuvio.tv is the official server.", "server_error_official_active"),
+            "api.nuvio.tv is the official server.",
+        )
+        self.assertEqual(rebrand.rename("White", "theme_white"), "KhanFliX")
+        self.assertEqual(rebrand.rename("NUVIO", "library_source_nuvio"), "KHANFLIX")
+        self.assertEqual(
+            rebrand.rename('Add the "Nuvio plugins" card in Nuvio.'),
+            'Add the "Nuvio plugins" card in KhanFliX.',
+        )
         self.assertEqual(
             rebrand.rename("Open the link and enter this code to approve Nuvio.", "settings_debrid_device_auth_instructions"),
             "Open the link and enter this code to approve KhanFliX.",
@@ -33,7 +49,7 @@ struct Demo {
         "tvos_settings_topshelf_group_subtitle",
         fallback: "What the Apple TV home screen shows when Nuvio is in the top row of the Dock"
     )
-    var kept = L10n.string(
+    var auth = L10n.string(
         "auth_sign_in_nuvio",
         fallback: "Sign in to Nuvio"
     )
@@ -56,7 +72,7 @@ struct Demo {
             rebrand.rebrand_swift(p)
             out = p.read_text(encoding="utf-8")
         self.assertIn("shows when KhanFliX is in the top row", out)
-        self.assertIn("Sign in to Nuvio", out)
+        self.assertIn("Sign in to KhanFliX", out)
         self.assertIn("KhanFliX will close; reopen it", out)
         self.assertIn("tvOS closed KhanFliX soon", out)
         self.assertIn("restart KhanFliX to try again", out)
@@ -77,7 +93,7 @@ struct Demo {
             self.assertTrue(p.is_file(), f"missing asset {name}")
             self.assertEqual(png_size(p), dims, name)
 
-    def test_mobile_theme_and_about_differentiation_are_idempotent(self):
+    def test_mobile_theme_about_auth_widget_and_kotlin_copy_are_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             colors_xml = root / "composeApp/src/androidMain/res/values/colors.xml"
@@ -91,20 +107,87 @@ struct Demo {
             theme_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt"
             theme_kt.write_text("    outline = Color(0xFF252A2A),\n", encoding="utf-8")
 
+            mesh_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ProfileMeshBackground.kt"
+            mesh_kt.write_text("    val baseColor = Color.Black\n", encoding="utf-8")
+
+            auth_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/auth/AuthScreen.kt"
+            auth_kt.parent.mkdir(parents=True)
+            auth_kt.write_text(
+                "private val AuthPrimaryButtonBackground = Color(0xFFF5F5F5)\n"
+                "private val AuthPrimaryButtonText = Color(0xFF111111)\n"
+                ".background(Color.Black)\n"
+                "0f to Color(0xFF21113B),\n",
+                encoding="utf-8",
+            )
+
             about_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AboutSettingsPage.kt"
             about_kt.parent.mkdir(parents=True)
-            about_kt.write_text("            Text(\n                text = stringResource(Res.string.compose_about_made_with),\n            )\n", encoding="utf-8")
+            about_kt.write_text(
+                "            Text(\n"
+                "                text = stringResource(Res.string.compose_about_made_with),\n"
+                "                modifier = Modifier.fillMaxWidth(),\n"
+                "                style = MaterialTheme.typography.bodySmall,\n"
+                "                color = MaterialTheme.colorScheme.onSurfaceVariant,\n"
+                "                textAlign = TextAlign.Center,\n"
+                "            )\n",
+                encoding="utf-8",
+            )
+
+            licenses_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt"
+            licenses_kt.write_text(
+                'private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioMobile"\n',
+                encoding="utf-8",
+            )
+
+            content_swift = root / "iosApp/iosApp/ContentView.swift"
+            content_swift.parent.mkdir(parents=True)
+            content_swift.write_text(
+                "private let nuvioBackgroundColor = UIColor(\n"
+                "    red: 0.051,\n"
+                "    green: 0.051,\n"
+                "    blue: 0.051,\n"
+                "    alpha: 1.0\n"
+                ")\n",
+                encoding="utf-8",
+            )
+
+            widget_swift = root / "iosApp/DownloadsWidgetExtension/DownloadsLiveActivityWidget.swift"
+            widget_swift.parent.mkdir(parents=True)
+            widget_swift.write_text(
+                "private let appBlue = Color(red: 30.0 / 255.0, green: 136.0 / 255.0, blue: 229.0 / 255.0)\n"
+                "Color.black.opacity(0.97)\n",
+                encoding="utf-8",
+            )
+
+            lib_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/library/LibraryRepository.kt"
+            lib_kt.parent.mkdir(parents=True)
+            lib_kt.write_text('private const val DEFAULT_LOCAL_LIBRARY_TAB_TITLE = "Nuvio Library"\n', encoding="utf-8")
 
             rebrand.changed.clear()
             rebrand.rebrand_mobile_theme(root)
+            rebrand.rebrand_mobile_kotlin_copy(root)
             rebrand.rebrand_mobile_theme(root)
+            rebrand.rebrand_mobile_kotlin_copy(root)
 
             self.assertIn("#0B0B1B", colors_xml.read_text(encoding="utf-8"))
             self.assertIn("0x6E56CF", custom_kt.read_text(encoding="utf-8"))
-            self.assertIn("0x7864C8", custom_kt.read_text(encoding="utf-8"))
             self.assertIn("0xD6BA80", custom_kt.read_text(encoding="utf-8"))
             self.assertIn("0xFF26244A", theme_kt.read_text(encoding="utf-8"))
-            self.assertEqual(about_kt.read_text(encoding="utf-8").count("KhanFliX Signature"), 1)
+            self.assertIn("MaterialTheme.nuvio.colors.background", mesh_kt.read_text(encoding="utf-8"))
+            self.assertIn("0xFFD6BA80", auth_kt.read_text(encoding="utf-8"))
+            self.assertIn("0xFF0B0B1B", auth_kt.read_text(encoding="utf-8"))
+            about_out = about_kt.read_text(encoding="utf-8")
+            self.assertEqual(about_out.count("KhanFliX · Private Cinema"), 1)
+            self.assertNotIn("compose_about_made_with", about_out)
+            self.assertIn("skhan85/NuvioMobile", licenses_kt.read_text(encoding="utf-8"))
+            self.assertIn("11.0 / 255.0", content_swift.read_text(encoding="utf-8"))
+            self.assertIn("110.0 / 255.0", widget_swift.read_text(encoding="utf-8"))
+            self.assertIn('"KhanFliX Library"', lib_kt.read_text(encoding="utf-8"))
+
+            accent = json.loads((root / "iosApp/iosApp/Assets.xcassets/AccentColor.colorset/Contents.json").read_text(encoding="utf-8"))
+            self.assertEqual(accent["colors"][0]["color"]["components"]["red"], "0.839")
+            launch = json.loads((root / "iosApp/iosApp/Assets.xcassets/LaunchBackground.colorset/Contents.json").read_text(encoding="utf-8"))
+            self.assertEqual(launch["colors"][0]["color"]["components"]["blue"], "0.1058823529411765")
 
 
 if __name__ == "__main__":

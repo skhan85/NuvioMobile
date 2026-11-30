@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fork: renames the app to KhanFliX at build time.
+"""Fork: differentiates the app completely as KhanFliX at build time.
 
 Run by the release workflow on the patched source tree, after the patches are applied:
 
@@ -8,11 +8,11 @@ Run by the release workflow on the patched source tree, after the patches are ap
 Doing this at build time instead of in a patch means no upstream file carries a rename, so the
 rename never clashes with upstream changes, and new upstream text is renamed automatically.
 
-What changes: the name under the icon, and the word "Nuvio" in on-screen text (string
-resources, translation catalogs, tvOS fallback strings and Text/alert literals).
-What stays: anything that is data or names the Nuvio service: the bundle ID, keys, URLs,
-enum raw values, stored defaults ("Nuvio User", "Nuvio Guest"), HTTP headers, file paths,
-log lines, licences and credits, and phrases such as "Nuvio account" or "Nuvio Sync".
+What changes: the app name, artwork, splash/launch colors, accent colors, About/Licenses copy,
+and all user-facing "Nuvio" / "NuvioTV" / "Nuvio Enhanced" references across string resources,
+translation catalogs, Swift/Kotlin UI literals, and device/integration labels.
+What stays: bundle IDs (for in-place sideload updates), internal storage keys, notification
+names, log tags, and backend API URLs (api.nuvio.tv, nuvio.tv) so account/sync stay compatible.
 """
 import json
 import re
@@ -24,38 +24,34 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 
 NEW = "KhanFliX"
 
-# "Nuvio" followed by one of these names the Nuvio service, a stored value or another
-# Nuvio app, not this app, so it is kept.
-PROTECTED_NEXT = (
-    r"account|Account|accounts|Sync|sync|session|Session|server|servers|backend|web|Web|"
-    r"Android|Mobile|mobile|Desktop|desktop|Supporter|supporter|tier|Tier|membership|Membership|"
-    r"plugins?|Plugins?|Branding|branding|icons?|Icons?|collections|Collections|Badges|"
-    r"Guest|User|Library|library|profile|Profile|client|team|Team|community|Community|"
-    r"app|apps|TV app|Discord|GitHub|Patreon|has not returned|on Android"
-)
-WORD = re.compile(r"\bNuvio\b(?![-\w])(?!\s+(?:" + PROTECTED_NEXT + r")\b)(?!['’]s\s+(?:server|account|backend)\b)")
-
-# String keys whose text credits Nuvio or describes the Nuvio service; never renamed.
-PROTECTED_KEY = re.compile(
-    r"licen[cs]e|attribution|community|membership|supporter|support_nuvio|patreon|donat|"
-    r"credits|made_with|privacy|terms|server|backend|official|^auth_|reauth|sign_in|tv_login",
-    re.IGNORECASE,
-)
+# Case-sensitive whole-word match on "Nuvio" and "NuvioTV", leaving lowercase URLs/domains
+# (nuvio.tv, api.nuvio.tv, nuvioapp.space) and compound identifiers (NuvioMobile, NuvioTVOS) intact.
+WORD = re.compile(r"\bNuvio\b(?![-\w])")
+TV_WORD = re.compile(r"\bNuvioTV\b(?![-\w])")
+AIO_PLUGINS_CARD = '"Nuvio plugins"'
+AIO_PLUGINS_SENTINEL = "\x00AIO_NUVIO_PLUGINS\x00"
 
 changed = {}
 
 
-# "NuvioTV" (one word) is this app too, except where it names the upstream project's
-# releases and installers.
-TV_WORD = re.compile(r"\bNuvioTV\b(?! Top Shelf)")
-TV_PROTECTED_KEY = re.compile(r"release|update|announcement|github", re.IGNORECASE)
-
-
 def rename(text: str, key: str = "") -> str:
+    if key == "theme_white":
+        return NEW
+    if key == "library_source_nuvio":
+        return "KHANFLIX"
+    if key == "app_name":
+        return NEW
+    # Preserve the literal card name inside AIOStreams' own external web configuration UI.
+    has_aio_card = AIO_PLUGINS_CARD in text
+    if has_aio_card:
+        text = text.replace(AIO_PLUGINS_CARD, AIO_PLUGINS_SENTINEL)
     text = text.replace("Nuvio Enhanced", NEW)
+    text = text.replace("Nuvio Mobile", NEW)
+    text = text.replace("Nuvio TV", NEW)
     text = WORD.sub(NEW, text)
-    if not TV_PROTECTED_KEY.search(key):
-        text = TV_WORD.sub(NEW, text)
+    text = TV_WORD.sub(NEW, text)
+    if has_aio_card:
+        text = text.replace(AIO_PLUGINS_SENTINEL, AIO_PLUGINS_CARD)
     return text
 
 
@@ -74,6 +70,59 @@ def must_replace(path: Path, old: str, new: str):
     note(path, 1)
 
 
+def replace_if_present(path: Path, old: str, new: str) -> bool:
+    if not path.is_file():
+        return False
+    s = path.read_text(encoding="utf-8")
+    if old not in s or new in s:
+        return False
+    path.write_text(s.replace(old, new, 1), encoding="utf-8")
+    note(path, 1)
+    return True
+
+
+def replace_all_if_present(path: Path, replacements: list[tuple[str, str]]) -> bool:
+    if not path.is_file():
+        return False
+    s = path.read_text(encoding="utf-8")
+    s2 = s
+    for old, new in replacements:
+        if old in s2:
+            s2 = s2.replace(old, new)
+    if s2 == s:
+        return False
+    path.write_text(s2, encoding="utf-8")
+    note(path, 1)
+    return True
+
+
+def write_colorset_if_changed(path: Path, red: str, green: str, blue: str):
+    desired = json.dumps(
+        {
+            "colors": [
+                {
+                    "color": {
+                        "color-space": "srgb",
+                        "components": {
+                            "alpha": "1.000",
+                            "blue": blue,
+                            "green": green,
+                            "red": red,
+                        },
+                    },
+                    "idiom": "universal",
+                }
+            ],
+            "info": {"author": "xcode", "version": 1},
+        },
+        indent=2,
+    ) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.is_file() or path.read_text(encoding="utf-8") != desired:
+        path.write_text(desired, encoding="utf-8")
+        note(path, 1)
+
+
 def rebrand_strings_xml(path: Path):
     s = path.read_text(encoding="utf-8")
     count = 0
@@ -81,8 +130,6 @@ def rebrand_strings_xml(path: Path):
     def repl(m):
         nonlocal count
         key, body = m.group(2), m.group(3)
-        if PROTECTED_KEY.search(key):
-            return m.group(0)
         new_body = rename(body, key)
         if new_body != body:
             count += 1
@@ -113,11 +160,11 @@ def rebrand_plist_usage(path: Path):
 def rebrand_catalog_json(path: Path):
     data = json.loads(path.read_text(encoding="utf-8"))
     count = 0
-    for lang, table in data.items():
+    for _, table in data.items():
         if not isinstance(table, dict):
             continue
         for key, value in table.items():
-            if isinstance(value, str) and not PROTECTED_KEY.search(key):
+            if isinstance(value, str):
                 new = rename(value, key)
                 if new != value:
                     table[key] = new
@@ -127,12 +174,13 @@ def rebrand_catalog_json(path: Path):
     note(path, count)
 
 
-# A Swift string literal (no interpolation of nested quotes) used as visible text:
-# L10n fallbacks, Text("..."), .alert("..."), Label("..."), Button("..."), navigationTitle("...").
+# Visible Swift string literals (Text, alerts, labels, buttons, L10n fallbacks, descriptions, etc.).
 SWIFT_VISIBLE = re.compile(
     r'((?:\bText\(\s*|\.alert\(\s*|\bLabel\(\s*|\bButton\(\s*|\.navigationTitle\(\s*|'
-    r'\btitle:\s*|\bsubtitle:\s*|\bmessage:\s*|\bdetail:\s*|\bfooter:\s*|'
-    r'\bnotice\s*=\s*|\bupdateStatus\s*=\s*|\.unavailable\(\s*)")((?:[^"\\\n]|\\.)*)(")'
+    r'\btitle:\s*|\bsubtitle:\s*|\bmessage:\s*|\bdetail:\s*|\bfooter:\s*|\bbody:\s*|'
+    r'\bfallback:\s*|\bnotice\s*=\s*|\bupdateStatus\s*=\s*|\.unavailable\(\s*|'
+    r'\bprofileName\s*=\s*|settingsProfileName\s*=\s*|case\s+\.?(?:nuvioSync|nuvioLibrary|local)\s*:\s*return\s+|'
+    r'ServerDiscoveryError\.\w+\(\s*|Self\.note\(\s*)")((?:[^"\\\n]|\\.)*)(")'
 )
 SWIFT_MULTILINE_L10N = re.compile(
     r'(L10n\.(?:string|format)\(\s*"([^"]+)"\s*,\s*(?:[^)]*?\n\s*)?fallback:\s*")((?:[^"\\]|\\.)*)(")',
@@ -149,8 +197,6 @@ def rebrand_swift(path: Path):
     def ml_repl(m):
         nonlocal count
         key, body = m.group(2), m.group(3)
-        if PROTECTED_KEY.search(key):
-            return m.group(0)
         new = rename(body, key)
         if new != body:
             count += 1
@@ -168,9 +214,7 @@ def rebrand_swift(path: Path):
             nonlocal count
             prefix = line[: m.start()]
             key = re.search(r'L10n\.(?:string|format)\(\s*"([^"]+)"', prefix)
-            if key and PROTECTED_KEY.search(key.group(1)):
-                return m.group(0)
-            new = rename(m.group(2), key.group(1) if key else "update")
+            new = rename(m.group(2), key.group(1) if key else "")
             count += new != m.group(2)
             return m.group(1) + new + m.group(3)
 
@@ -200,40 +244,24 @@ def install_art(root: Path, mapping: dict, optional: set | None = None):
                 note(path, 1)
 
 
-def replace_if_present(path: Path, old: str, new: str) -> bool:
-    if not path.is_file():
-        return False
-    s = path.read_text(encoding="utf-8")
-    if old not in s or new in s:
-        return False
-    path.write_text(s.replace(old, new, 1), encoding="utf-8")
-    note(path, 1)
-    return True
-
-
 def rebrand_mobile_theme(root: Path):
-    """Applies KhanFliX's signature midnight-indigo, violet, and champagne-gold palette and edition footer."""
+    """Applies KhanFliX's signature midnight-indigo, violet, and champagne-gold palette across Mobile."""
     replace_if_present(
         root / "composeApp/src/androidMain/res/values/colors.xml",
         '<color name="nuvio_background">#0D0D0D</color>',
         '<color name="nuvio_background">#0B0B1B</color>',
     )
-    custom_theme = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/CustomThemeColors.kt"
-    if custom_theme.is_file():
-        s = custom_theme.read_text(encoding="utf-8")
-        s2 = (
-            s.replace("val first: Int = 0xB75AFF", "val first: Int = 0x6E56CF")
-            .replace("val second: Int = 0xEC70A9", "val second: Int = 0x7864C8")
-            .replace("val third: Int = 0xFFB37A", "val third: Int = 0xD6BA80")
-        )
-        if s2 != s:
-            custom_theme.write_text(s2, encoding="utf-8")
-            note(custom_theme, 1)
+    replace_all_if_present(
+        root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/CustomThemeColors.kt",
+        [
+            ("val first: Int = 0xB75AFF", "val first: Int = 0x6E56CF"),
+            ("val second: Int = 0xEC70A9", "val second: Int = 0x7864C8"),
+            ("val third: Int = 0xFFB37A", "val third: Int = 0xD6BA80"),
+        ],
+    )
 
     theme_colors = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ThemeColors.kt"
-    if theme_colors.is_file():
-        s = theme_colors.read_text(encoding="utf-8")
-        old_white = """    val White = ThemeColorPalette(
+    old_white = """    val White = ThemeColorPalette(
         secondary = Color(0xFFF5F5F5),
         secondaryVariant = Color(0xFFE0E0E0),
         nativeAccentHex = "#F5F5F5",
@@ -245,21 +273,20 @@ def rebrand_mobile_theme(root: Path):
         backgroundElevated = Color(0xFF1A1A1A),
         backgroundCard = Color(0xFF222222),
     )"""
-        new_white = """    val White = ThemeColorPalette(
-        secondary = Color(0xFFF4F1EA),
-        secondaryVariant = Color(0xFFD6BA80),
-        nativeAccentHex = "#F4F1EA",
+    new_white = """    val White = ThemeColorPalette(
+        secondary = Color(0xFFD6BA80),
+        secondaryVariant = Color(0xFF7864C8),
+        accentGradient = listOf(Color(0xFF6E56CF), Color(0xFF7864C8), Color(0xFFD6BA80)),
+        nativeAccentHex = "#D6BA80",
         onSecondary = Color(0xFF0E0D1D),
-        onSecondaryVariant = Color(0xFF0E0D1D),
+        onSecondaryVariant = Color(0xFFF5F4FA),
         focusRing = Color(0xFFD6BA80),
         focusBackground = Color(0xFF231F48),
         background = Color(0xFF0B0B1B),
         backgroundElevated = Color(0xFF13132B),
-        backgroundCard = Color(0xFF1C1B3B),
+        backgroundCard = Color(0xFF1C1B3D),
     )"""
-        if old_white in s:
-            theme_colors.write_text(s.replace(old_white, new_white, 1), encoding="utf-8")
-            note(theme_colors, 1)
+    replace_if_present(theme_colors, old_white, new_white)
 
     replace_if_present(
         root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt",
@@ -267,27 +294,136 @@ def rebrand_mobile_theme(root: Path):
         "outline = Color(0xFF26244A),",
     )
 
+    replace_if_present(
+        root / "composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ProfileMeshBackground.kt",
+        "val baseColor = Color.Black",
+        "val baseColor = MaterialTheme.nuvio.colors.background",
+    )
+
+    replace_all_if_present(
+        root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/auth/AuthScreen.kt",
+        [
+            ("private val AuthPrimaryButtonBackground = Color(0xFFF5F5F5)", "private val AuthPrimaryButtonBackground = Color(0xFFD6BA80)"),
+            ("private val AuthPrimaryButtonText = Color(0xFF111111)", "private val AuthPrimaryButtonText = Color(0xFF0E0D1D)"),
+            (".background(Color.Black)", ".background(Color(0xFF0B0B1B))"),
+            ("Color(0xFF21113B)", "Color(0xFF241C54)"),
+            ("Color(0xFF1A0E2F)", "Color(0xFF1A1642)"),
+            ("Color(0xFF130A23)", "Color(0xFF121030)"),
+            ("Color(0xFF0A060F)", "Color(0xFF0E0D24)"),
+            ("Color(0xFF050408)", "Color(0xFF0C0B1E)"),
+            ("Color.Black,", "Color(0xFF0B0B1B),"),
+        ],
+    )
+
     about_page = root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AboutSettingsPage.kt"
     if about_page.is_file():
         s = about_page.read_text(encoding="utf-8")
-        anchor = "text = stringResource(Res.string.compose_about_made_with),"
-        edition_line = (
-            '            Text(\n'
-            '                text = "KhanFliX Signature · Built on Nuvio Core",\n'
-            '                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),\n'
-            '                style = MaterialTheme.typography.labelMedium,\n'
-            '                color = androidx.compose.ui.graphics.Color(0xFFD6BA80),\n'
-            '                textAlign = TextAlign.Center,\n'
-            '            )\n'
-            '            Text(\n'
-            '                text = stringResource(Res.string.compose_about_made_with),'
-        )
-        if "KhanFliX Signature" not in s and f"            Text(\n                {anchor}" in s:
-            about_page.write_text(
-                s.replace(f"            Text(\n                {anchor}", edition_line, 1),
-                encoding="utf-8",
+        old_made_with = """            Text(
+                text = stringResource(Res.string.compose_about_made_with),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )"""
+        new_footer = """            Text(
+                text = "KhanFliX · Private Cinema",
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = androidx.compose.ui.graphics.Color(0xFFD6BA80),
+                textAlign = TextAlign.Center,
             )
+            Text(
+                text = "Curated streaming experience for iOS & Android",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )"""
+        if "KhanFliX · Private Cinema" not in s and old_made_with in s:
+            about_page.write_text(s.replace(old_made_with, new_footer, 1), encoding="utf-8")
             note(about_page, 1)
+
+    replace_if_present(
+        root / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt",
+        'private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioMobile"',
+        'private const val NuvioRepositoryUrl = "https://github.com/skhan85/NuvioMobile"',
+    )
+
+    # Native iOS host surface, launch screen, accent color, and Live Activity widget.
+    write_colorset_if_changed(
+        root / "iosApp/iosApp/Assets.xcassets/AccentColor.colorset/Contents.json",
+        red="0.839",
+        green="0.729",
+        blue="0.502",
+    )
+    write_colorset_if_changed(
+        root / "iosApp/iosApp/Assets.xcassets/LaunchBackground.colorset/Contents.json",
+        red="0.0431372549019608",
+        green="0.0431372549019608",
+        blue="0.1058823529411765",
+    )
+    replace_all_if_present(
+        root / "iosApp/iosApp/ContentView.swift",
+        [
+            ("red: 0.051,\n    green: 0.051,\n    blue: 0.051,", "red: 11.0 / 255.0,\n    green: 11.0 / 255.0,\n    blue: 27.0 / 255.0,"),
+        ],
+    )
+    replace_all_if_present(
+        root / "iosApp/DownloadsWidgetExtension/DownloadsLiveActivityWidget.swift",
+        [
+            (
+                "Color(red: 30.0 / 255.0, green: 136.0 / 255.0, blue: 229.0 / 255.0)",
+                "Color(red: 110.0 / 255.0, green: 86.0 / 255.0, blue: 207.0 / 255.0)",
+            ),
+            (
+                "Color.black.opacity(0.97)",
+                "Color(red: 11.0 / 255.0, green: 11.0 / 255.0, blue: 27.0 / 255.0).opacity(0.97)",
+            ),
+        ],
+    )
+
+
+def rebrand_mobile_kotlin_copy(root: Path):
+    """Updates hardcoded UI/client labels in Kotlin sources to KhanFliX without breaking sync."""
+    kt_root = root / "composeApp/src/commonMain/kotlin/com/nuvio/app"
+    edits = {
+        "core/auth/DeviceSessionRegistration.kt": [
+            ('private const val CLIENT_NAME = "Nuvio Mobile"', f'private const val CLIENT_NAME = "{NEW} Mobile"'),
+        ],
+        "features/library/LibraryRepository.kt": [
+            ('private const val DEFAULT_LOCAL_LIBRARY_TAB_TITLE = "Nuvio Library"', f'private const val DEFAULT_LOCAL_LIBRARY_TAB_TITLE = "{NEW} Library"'),
+        ],
+        "features/discord/DiscordRpcConfig.kt": [
+            ('const val APP_NAME = "Nuvio"', f'const val APP_NAME = "{NEW}"'),
+        ],
+        "features/party/PartyRepository.kt": [
+            ('private const val DEFAULT_NAME = "Nuvio"', f'private const val DEFAULT_NAME = "{NEW}"'),
+        ],
+        "features/servers/silo/SiloClient.kt": [
+            ('get() = "Nuvio on ${if (isIos) "iOS" else "Android"}"', f'get() = "{NEW} on ${{if (isIos) "iOS" else "Android"}}"'),
+            ('"X-Client-Name" to "Nuvio"', f'"X-Client-Name" to "{NEW}"'),
+        ],
+        "features/servers/plex/PlexClient.kt": [
+            ('const val PRODUCT = "Nuvio"', f'const val PRODUCT = "{NEW}"'),
+        ],
+        "features/servers/mediabrowser/MediaBrowserClient.kt": [
+            ('append("MediaBrowser Client=\\"Nuvio\\", Device=\\"")', f'append("MediaBrowser Client=\\"{NEW}\\", Device=\\"")'),
+        ],
+        "features/servers/mediabrowser/MediaBrowserProvider.kt": [
+            ('name = "Nuvio",', f'name = "{NEW}",'),
+        ],
+        "features/settings/DebridSettingsPage.kt": [
+            ('?.startDeviceAuthorization("Nuvio")', f'?.startDeviceAuthorization("{NEW}")'),
+        ],
+        "features/settings/TrackingProviderCards.kt": [
+            ('NUVIO("Nuvio"),', f'NUVIO("{NEW}"),'),
+        ],
+        "features/updater/AppUpdater.kt": [
+            ('title = "Nuvio 9.9.9",', f'title = "{NEW} 9.9.9",'),
+        ],
+    }
+    for rel, replacements in edits.items():
+        replace_all_if_present(kt_root / rel, replacements)
 
 
 def ios(root: Path):
@@ -309,28 +445,36 @@ def ios(root: Path):
         "ios-icon-rose-gold-256.png": [f"{drawables}/app_icon_rose_gold.png"],
     }
     install_art(root, alt_art, optional=set(alt_art.keys()) | {t for ts in alt_art.values() for t in ts})
-    # The "nuvio" logo drawn in the app (profile picker and elsewhere) is one picture per icon
-    # colour / theme (app_logo_wordmark*.png); every one gets the KhanFliX logo.
     wordmarks = sorted((root / drawables).glob("app_logo_wordmark*.png"))
     if not wordmarks:
         sys.exit(f"::error::rebrand: no {drawables}/app_logo_wordmark*.png found; upstream moved its logo.")
     install_art(root, {"ios-wordmark.png": [str(w.relative_to(root)) for w in wordmarks]})
+
     config = root / "iosApp/Configuration/Config.xcconfig"
     s = config.read_text(encoding="utf-8")
-    if "INFOPLIST_KEY_CFBundleDisplayName" not in s:
-        config.write_text(s.rstrip("\n") + f"\n\n// Fork: app name under the icon\nINFOPLIST_KEY_CFBundleDisplayName={NEW}\n", encoding="utf-8")
+    s2 = s.replace("PRODUCT_NAME=Nuvio Enhanced", f"PRODUCT_NAME={NEW}")
+    if "INFOPLIST_KEY_CFBundleDisplayName" not in s2:
+        s2 = s2.rstrip("\n") + f"\n\n// Fork: app name under the icon\nINFOPLIST_KEY_CFBundleDisplayName={NEW}\n"
+    if s2 != s:
+        config.write_text(s2, encoding="utf-8")
         note(config, 1)
+
     plist = root / "iosApp/iosApp/Info.plist"
     p = plist.read_text(encoding="utf-8")
-    if "<key>CFBundleDisplayName</key>" not in p:
-        p = p.replace("<dict>", f"<dict>\n\t<key>CFBundleDisplayName</key>\n\t<string>{NEW}</string>", 1)
-        plist.write_text(p, encoding="utf-8")
-        note(plist, 1)
+    p2 = p
+    if "<key>CFBundleDisplayName</key>" not in p2:
+        p2 = p2.replace("<dict>", f"<dict>\n\t<key>CFBundleDisplayName</key>\n\t<string>{NEW}</string>", 1)
     else:
-        p2 = re.sub(r"(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)", rf"\g<1>{NEW}\2", p, count=1)
+        p2 = re.sub(r"(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)", rf"\g<1>{NEW}\2", p2, count=1)
+    p2 = p2.replace(
+        "<key>UILaunchScreen</key>\n\t<dict/>",
+        "<key>UILaunchScreen</key>\n\t<dict>\n\t\t<key>UIColorName</key>\n\t\t<string>LaunchBackground</string>\n\t</dict>",
+    )
+    if p2 != p:
         plist.write_text(p2, encoding="utf-8")
         note(plist, 1)
     rebrand_plist_usage(plist)
+
     for xml in sorted((root / "composeApp/src/commonMain/composeResources").glob("values*/strings*.xml")):
         rebrand_strings_xml(xml)
     for xml in sorted((root / "composeApp/src/androidMain/res").glob("values*/strings*.xml")):
@@ -338,6 +482,7 @@ def ios(root: Path):
     for xml in sorted((root / "androidApp/src").glob("*/res/values*/strings*.xml")):
         rebrand_strings_xml(xml)
     rebrand_mobile_theme(root)
+    rebrand_mobile_kotlin_copy(root)
 
 
 def tvos(root: Path):

@@ -1161,9 +1161,9 @@ index 000000000..fe24b8e66
 +            id = 1,
 +            date = "Nov 5, 2026",
 +            items = listOf(
-+                "Coming Soon row on Home: films streaming in the next 60 days and new series, soonest first. Hold one for Remind Me to get a notification on the day it's out (with Nuvio notifications on).",
++                "Coming Soon row on Home: films streaming in the next 60 days and new series, soonest first. Hold one for Remind Me to get a notification on the day it's out (with KhanFliX notifications on).",
 +                "Card tags (TOP 10, New Episode, Coming Soon) now show straight away: they're saved between launches and looked up for whole rows ahead.",
-+                "Under the hood: the fork's changes are reorganised so Nuvio Enhanced updates break it less often.",
++                "Under the hood: the fork's changes are reorganised so upstream updates break it less often.",
 +            ),
 +        ),
 +    )
@@ -1191,7 +1191,7 @@ index 000000000..fe24b8e66
 +    }
 +    androidx.compose.material3.AlertDialog(
 +        onDismissRequest = dismiss,
-+        title = { Text("What's new in your Nuvio") },
++        title = { Text("What's new in KhanFliX") },
 +        text = {
 +            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 +                pending.forEach { entry ->
