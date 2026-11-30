@@ -222,7 +222,7 @@ def rebrand_mobile_theme(root: Path):
     if custom_theme.is_file():
         s = custom_theme.read_text(encoding="utf-8")
         s2 = (
-            s.replace("val first: Int = 0xB75AFF", "val first: Int = 0x175880")
+            s.replace("val first: Int = 0xB75AFF", "val first: Int = 0x6E56CF")
             .replace("val second: Int = 0xEC70A9", "val second: Int = 0x7864C8")
             .replace("val third: Int = 0xFFB37A", "val third: Int = 0xD6BA80")
         )

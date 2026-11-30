@@ -1,8 +1,16 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
-index 88f5ddddb..c25a88a6a 100644
+index 88f5ddddb..8c6327a1d 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
-@@ -69,16 +69,22 @@ internal fun AppIntroContent(modifier: Modifier = Modifier) {
+@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
+ import com.nuvio.app.core.ui.nuvio
+ import com.nuvio.app.features.settings.AppBrandWordmark
+ import kotlinx.coroutines.launch
+@@ -69,16 +70,22 @@ internal fun AppIntroContent(modifier: Modifier = Modifier) {
          )
      }
  
@@ -28,7 +36,7 @@ index 88f5ddddb..c25a88a6a 100644
                  .graphicsLayer {
                      alpha = glowAlpha.value
                      translationX = cos(driftAngle) * driftRadiusPx
-@@ -87,22 +93,56 @@ internal fun AppIntroContent(modifier: Modifier = Modifier) {
+@@ -87,22 +94,56 @@ internal fun AppIntroContent(modifier: Modifier = Modifier) {
                  .background(
                      brush = Brush.radialGradient(
                          colorStops = arrayOf(
@@ -88,9 +96,9 @@ index 88f5ddddb..c25a88a6a 100644
 +                androidx.compose.material3.Text(
 +                    text = "PRIVATE CINEMA",
 +                    color = secondaryHalo.copy(alpha = 0.85f),
-+                    fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
++                    fontSize = 11.sp,
 +                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-+                    letterSpacing = androidx.compose.ui.unit.TextUnit(3.5f, androidx.compose.ui.unit.TextUnitType.Sp),
++                    letterSpacing = 3.5.sp,
 +                )
 +            }
 +        }

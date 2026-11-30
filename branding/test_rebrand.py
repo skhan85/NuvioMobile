@@ -100,6 +100,7 @@ struct Demo {
             rebrand.rebrand_mobile_theme(root)
 
             self.assertIn("#0B0B1B", colors_xml.read_text(encoding="utf-8"))
+            self.assertIn("0x6E56CF", custom_kt.read_text(encoding="utf-8"))
             self.assertIn("0x7864C8", custom_kt.read_text(encoding="utf-8"))
             self.assertIn("0xD6BA80", custom_kt.read_text(encoding="utf-8"))
             self.assertIn("0xFF26244A", theme_kt.read_text(encoding="utf-8"))
