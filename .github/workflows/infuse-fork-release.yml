@@ -146,8 +146,8 @@ jobs:
           mkdir -p "$(git rev-parse --git-dir)/info"
           echo '**/strings.xml merge=union' >> "$(git rev-parse --git-path info/attributes)"
           target="$(git rev-parse HEAD)"
-          python3 ../fork/scripts/rebase_patches.py apply --repo . --patches ../fork/patches
-          rc=$?
+          rc=0
+          python3 ../fork/scripts/rebase_patches.py apply --repo . --patches ../fork/patches || rc=$?
           if [[ $rc -eq 1 ]]; then
             exit 1
           elif [[ $rc -eq 2 ]]; then
@@ -272,8 +272,8 @@ jobs:
           mkdir -p "$(git rev-parse --git-dir)/info"
           echo '**/strings.xml merge=union' >> "$(git rev-parse --git-path info/attributes)"
           target="$(git rev-parse HEAD)"
-          python3 ../fork/scripts/rebase_patches.py apply --repo . --patches ../fork/patches
-          rc=$?
+          rc=0
+          python3 ../fork/scripts/rebase_patches.py apply --repo . --patches ../fork/patches || rc=$?
           if [[ $rc -eq 1 ]]; then
             exit 1
           elif [[ $rc -eq 2 ]]; then
