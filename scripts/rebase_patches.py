@@ -37,7 +37,60 @@ def _split_lines_keep(block: str) -> list[str]:
     return block.splitlines() if block else []
 
 
-def _resolve_hunk(ours: str, base: str, theirs: str, filename: str) -> tuple[str | None, str | None]:
+def _join_lines(lines: list[str]) -> str:
+    return ("\n".join(lines) + "\n") if lines else ""
+
+
+def _brace_balance(lines: list[str]) -> tuple[bool, int, int]:
+    """Return (never_negative, net_curly, net_paren) ignoring // comments and string literals."""
+    curly = 0
+    paren = 0
+    for ln in lines:
+        code = ln.split("//", 1)[0]
+        in_str = False
+        esc = False
+        for ch in code:
+            if esc:
+                esc = False
+                continue
+            if ch == "\\":
+                esc = True
+                continue
+            if ch == '"':
+                in_str = not in_str
+                continue
+            if in_str:
+                continue
+            if ch == "{":
+                curly += 1
+            elif ch == "}":
+                curly -= 1
+                if curly < 0:
+                    return False, curly, paren
+            elif ch == "(":
+                paren += 1
+            elif ch == ")":
+                paren -= 1
+                if paren < 0:
+                    return False, curly, paren
+    return True, curly, paren
+
+
+def _is_balanced(lines: list[str]) -> bool:
+    ok, curly, paren = _brace_balance(lines)
+    return ok and curly == 0 and paren == 0
+
+
+def _param_labels(lines: list[str]) -> set[str]:
+    labels: set[str] = set()
+    for ln in lines:
+        m = re.match(r"^\s*([A-Za-z_]\w*)\s*:", ln)
+        if m:
+            labels.add(m.group(1))
+    return labels
+
+
+def _resolve_hunk(ours: str, base: str, theirs: str, filename: str, _depth: int = 0) -> tuple[str | None, str | None]:
     """Return (resolved_block_with_trailing_newline, rule_name) or (None, None) if unsafe."""
     if ours == theirs:
         return ours, "identical"
@@ -93,6 +146,98 @@ def _resolve_hunk(ours: str, base: str, theirs: str, filename: str) -> tuple[str
                 combined.append(ln)
         if combined:
             return "\n".join(combined) + "\n", "strings-xml-union"
+
+    if _depth == 0:
+        o_lines = _split_lines_keep(ours)
+        b_lines = _split_lines_keep(base)
+        t_lines = _split_lines_keep(theirs)
+
+        # Peel shared leading and trailing lines across all three sides.
+        lead = 0
+        min_len = min(len(o_lines), len(b_lines), len(t_lines))
+        while lead < min_len and o_lines[lead] == b_lines[lead] == t_lines[lead]:
+            lead += 1
+        trail = 0
+        rem_min = min(len(o_lines) - lead, len(b_lines) - lead, len(t_lines) - lead)
+        while trail < rem_min and o_lines[-1 - trail] == b_lines[-1 - trail] == t_lines[-1 - trail]:
+            trail += 1
+        if lead > 0 or trail > 0:
+            o_end = len(o_lines) - trail
+            b_end = len(b_lines) - trail
+            t_end = len(t_lines) - trail
+            mid_res, mid_rule = _resolve_hunk(
+                _join_lines(o_lines[lead:o_end]),
+                _join_lines(b_lines[lead:b_end]),
+                _join_lines(t_lines[lead:t_end]),
+                filename,
+                _depth=1,
+            )
+            if mid_res is not None:
+                merged_lines = o_lines[:lead] + _split_lines_keep(mid_res) + (o_lines[o_end:] if trail else [])
+                return _join_lines(merged_lines), mid_rule
+
+        # Disjoint sub-hunk edits: one side left base prefix intact, the other left base suffix intact.
+        for k in range(1, len(b_lines)):
+            b_head, b_tail = b_lines[:k], b_lines[k:]
+            if len(o_lines) >= k and len(t_lines) >= len(b_tail) and o_lines[:k] == b_head and t_lines[-len(b_tail):] == b_tail:
+                o_tail = o_lines[k:]
+                t_head = t_lines[: len(t_lines) - len(b_tail)]
+                if _is_balanced(t_head) and _is_balanced(o_tail):
+                    return _join_lines(t_head + o_tail), "disjoint-subhunk"
+            if len(t_lines) >= k and len(o_lines) >= len(b_tail) and t_lines[:k] == b_head and o_lines[-len(b_tail):] == b_tail:
+                t_tail = t_lines[k:]
+                o_head = o_lines[: len(o_lines) - len(b_tail)]
+                if _is_balanced(o_head) and _is_balanced(t_tail):
+                    return _join_lines(o_head + t_tail), "disjoint-subhunk"
+
+        # Pure balanced prefix/suffix insertion on one side while the other side modifies base.
+        b_ok, b_curly, b_paren = _brace_balance(b_lines)
+        if b_lines and b_ok:
+            # ours inserted prefix before base
+            if len(o_lines) > len(b_lines) and o_lines[-len(b_lines):] == b_lines:
+                ins = o_lines[: len(o_lines) - len(b_lines)]
+                t_ok, t_curly, t_paren = _brace_balance(t_lines)
+                if _is_balanced(ins) and t_lines and t_ok and (t_curly, t_paren) == (b_curly, b_paren):
+                    return _join_lines(ins + t_lines), "prefix-insertion"
+            # theirs inserted prefix before base
+            if len(t_lines) > len(b_lines) and t_lines[-len(b_lines):] == b_lines:
+                ins = t_lines[: len(t_lines) - len(b_lines)]
+                o_ok, o_curly, o_paren = _brace_balance(o_lines)
+                if _is_balanced(ins) and o_lines and o_ok and (o_curly, o_paren) == (b_curly, b_paren):
+                    return _join_lines(ins + o_lines), "prefix-insertion"
+            # ours appended suffix after base
+            if len(o_lines) > len(b_lines) and o_lines[: len(b_lines)] == b_lines:
+                ins = o_lines[len(b_lines):]
+                t_ok, t_curly, t_paren = _brace_balance(t_lines)
+                if _is_balanced(ins) and t_lines and t_ok and (t_curly, t_paren) == (b_curly, b_paren):
+                    return _join_lines(t_lines + ins), "suffix-insertion"
+            # theirs appended suffix after base
+            if len(t_lines) > len(b_lines) and t_lines[: len(b_lines)] == b_lines:
+                ins = t_lines[len(b_lines):]
+                o_ok, o_curly, o_paren = _brace_balance(o_lines)
+                if _is_balanced(ins) and o_lines and o_ok and (o_curly, o_paren) == (b_curly, b_paren):
+                    return _join_lines(o_lines + ins), "suffix-insertion"
+
+        # Trailing-comma parameter / argument list dual-append.
+        if b_lines and len(o_lines) > len(b_lines) and len(t_lines) > len(b_lines) and not b_lines[-1].rstrip().endswith(","):
+            comma_prefix = b_lines[:-1] + [b_lines[-1].rstrip() + ","]
+            if o_lines[: len(b_lines)] == comma_prefix and t_lines[: len(b_lines)] == comma_prefix:
+                o_add = o_lines[len(b_lines):]
+                t_add = t_lines[len(b_lines):]
+                o_labels = _param_labels(o_add)
+                t_labels = _param_labels(t_add)
+                if (
+                    o_labels
+                    and t_labels
+                    and o_labels.isdisjoint(t_labels)
+                    and _is_balanced(o_add)
+                    and _is_balanced(t_add)
+                    and not o_add[-1].rstrip().endswith(")")
+                    and not t_add[-1].rstrip().endswith(")")
+                ):
+                    if not o_add[-1].rstrip().endswith(","):
+                        o_add = o_add[:-1] + [o_add[-1].rstrip() + ","]
+                    return _join_lines(comma_prefix + o_add + t_add), "param-list-dual-append"
 
     return None, None
 

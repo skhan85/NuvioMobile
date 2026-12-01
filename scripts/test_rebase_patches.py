@@ -72,6 +72,64 @@ class RebasePatchesTests(unittest.TestCase):
         self.assertEqual(unresolved, 1)
         self.assertIn("<<<<<<< HEAD", resolved)
 
+    def test_resolves_prefix_insertion_next_to_modified_line(self) -> None:
+        sample = """\
+<<<<<<< HEAD
+    var scrollProxy: ScrollViewProxy? = nil
+    @AppStorage(SettingsKey.catalogAutoRefreshInterval) private var catalogAutoRefreshInterval = "30 Minutes"
+||||||| parent of 0007.patch
+    @AppStorage(SettingsKey.catalogAutoRefreshInterval) private var catalogAutoRefreshInterval = "30 Minutes"
+=======
+    @AppStorage(SettingsKey.catalogAutoRefreshInterval) private var catalogAutoRefreshInterval = "Disabled"
+>>>>>>> 0007.patch
+"""
+        resolved, rules, unresolved = rp.resolve_diff3_text(sample, "SettingsView.swift")
+        self.assertEqual(unresolved, 0)
+        self.assertEqual(rules, ["prefix-insertion"])
+        self.assertIn("var scrollProxy: ScrollViewProxy? = nil", resolved)
+        self.assertIn('= "Disabled"', resolved)
+
+    def test_resolves_disjoint_subhunk_background_modifiers(self) -> None:
+        sample = """\
+<<<<<<< HEAD
+                                    .background(
+                                        TVScrollViewFocusConfigurator(isActive: isActive, scrollBox: box)
+                                    )
+                                    .background(TVTopBarScrollLink(enabled: useTopNavigation && isActive))
+||||||| parent of 0002.patch
+                                    .background(TVScrollViewFocusConfigurator(isActive: isActive, isEnabled: isEnabled))
+                                    .background(TVTopBarScrollLink(enabled: useTopNavigation && isActive))
+=======
+                                    .background(TVScrollViewFocusConfigurator(isActive: isActive, isEnabled: isEnabled))
+                                    .background(TVTopBarScrollLink(enabled: useTopNavigation && isActive && !ForkStyle.current.isStreamLayout))
+>>>>>>> 0002.patch
+"""
+        resolved, rules, unresolved = rp.resolve_diff3_text(sample, "NuvioTVApp.swift")
+        self.assertEqual(unresolved, 0)
+        self.assertEqual(rules, ["disjoint-subhunk"])
+        self.assertIn("scrollBox: box", resolved)
+        self.assertIn("!ForkStyle.current.isStreamLayout", resolved)
+
+    def test_resolves_param_list_dual_append(self) -> None:
+        sample = """\
+<<<<<<< HEAD
+        subtitleLanguages: [String],
+        preferAV1Sources: Bool? = nil,
+        capability: AppleTVCapability = .current
+||||||| parent of 0003.patch
+        subtitleLanguages: [String]
+=======
+        subtitleLanguages: [String],
+        forkMeta: NuvioMeta? = nil
+>>>>>>> 0003.patch
+    ) -> [NuvioStream] {
+"""
+        resolved, rules, unresolved = rp.resolve_diff3_text(sample, "DetailsScreen.swift")
+        self.assertEqual(unresolved, 0)
+        self.assertEqual(rules, ["param-list-dual-append"])
+        self.assertIn("capability: AppleTVCapability = .current,", resolved)
+        self.assertIn("forkMeta: NuvioMeta? = nil", resolved)
+
     def test_end_to_end_git_rebase_with_auto_resolution_and_refresh(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
