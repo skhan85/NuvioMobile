@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watched/WatchedEpisodeActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watched/WatchedEpisodeActions.kt
-index 1bd1164bf..5796cda7e 100644
+index 1bd1164b..5796cda7 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watched/WatchedEpisodeActions.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watched/WatchedEpisodeActions.kt
 @@ -77,13 +77,21 @@ fun MetaDetails.releasedEpisodesForSeason(
@@ -33,7 +33,7 @@ index 1bd1164bf..5796cda7e 100644
      buildPlaybackVideoId(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/PosterImdbAliases.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/PosterImdbAliases.kt
 new file mode 100644
-index 000000000..467941219
+index 00000000..46794121
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/PosterImdbAliases.kt
 @@ -0,0 +1,49 @@
@@ -87,7 +87,7 @@ index 000000000..467941219
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt
-index a920256b4..13909fba6 100644
+index a920256b..13909fba 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt
 @@ -143,16 +143,15 @@ object WatchingActions {
@@ -113,7 +113,7 @@ index a920256b4..13909fba6 100644
          )
      }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingState.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingState.kt
-index 8ddf1adaa..848609e5e 100644
+index 8ddf1ada..848609e5 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingState.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingState.kt
 @@ -22,7 +22,13 @@ object WatchingState {
@@ -132,7 +132,7 @@ index 8ddf1adaa..848609e5e 100644
  
      fun isEpisodeWatched(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
-index 54c6b0b9d..d4db09bf8 100644
+index 54c6b0b9..d4db09bf 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
 @@ -1224,8 +1224,9 @@ object WatchProgressRepository {

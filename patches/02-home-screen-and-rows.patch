@@ -1,6 +1,6 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt
 new file mode 100644
-index 000000000..ef5a34207
+index 00000000..ef5a3420
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt
 @@ -0,0 +1,138 @@
@@ -144,7 +144,7 @@ index 000000000..ef5a34207
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
 new file mode 100644
-index 000000000..7f6d7d6fd
+index 00000000..7f6d7d6f
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
 @@ -0,0 +1,228 @@
@@ -378,7 +378,7 @@ index 000000000..7f6d7d6fd
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt
 new file mode 100644
-index 000000000..59206924e
+index 00000000..59206924
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt
 @@ -0,0 +1,117 @@
@@ -501,7 +501,7 @@ index 000000000..59206924e
 +    }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkLanguages.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkLanguages.kt
 new file mode 100644
-index 000000000..6198594f8
+index 00000000..6198594f
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkLanguages.kt
 @@ -0,0 +1,190 @@
@@ -697,7 +697,7 @@ index 000000000..6198594f8
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt
 new file mode 100644
-index 000000000..80665f65c
+index 00000000..80665f65
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt
 @@ -0,0 +1,506 @@
@@ -1209,7 +1209,7 @@ index 000000000..80665f65c
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt
 new file mode 100644
-index 000000000..236d539da
+index 00000000..236d539d
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt
 @@ -0,0 +1,108 @@
@@ -1323,7 +1323,7 @@ index 000000000..236d539da
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkTitleFeedback.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkTitleFeedback.kt
 new file mode 100644
-index 000000000..225c6bf7d
+index 00000000..225c6bf7
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkTitleFeedback.kt
 @@ -0,0 +1,97 @@
@@ -1425,7 +1425,7 @@ index 000000000..225c6bf7d
 +    internal fun matches(a: String, b: String): Boolean = key(a) == key(b)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
-index af3fa59f1..67df0c1bf 100644
+index af3fa59f..67df0c1b 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
 @@ -28,6 +28,8 @@ import kotlinx.coroutines.delay
@@ -1459,7 +1459,7 @@ index af3fa59f1..67df0c1bf 100644
          val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
          preloadedSnapshot = HomeSnapshotStore.load(profileKey)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index 13c4b20a6..eb7307401 100644
+index 13c4b20a..eb730740 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 @@ -1,12 +1,18 @@
@@ -1693,7 +1693,7 @@ index 13c4b20a6..eb7307401 100644
      return when (sortMode) {
          ContinueWatchingSortMode.DEFAULT,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt
-index a6269454f..333325a1a 100644
+index a6269454..333325a1 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt
 @@ -39,4 +39,7 @@ internal fun HomeCatalogSection.filterReleasedItems(
@@ -1706,7 +1706,7 @@ index a6269454f..333325a1a 100644
 +    item.isUnreleased(todayIsoDate, nowEpochMs) || CinemaOnlyReleases.isCinemaOnly(item, todayIsoDate)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
-index ce9a9f8ac..51c05ce02 100644
+index ce9a9f8a..51c05ce0 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
 @@ -58,6 +58,9 @@ object EpisodeReleaseNotificationsRepository {

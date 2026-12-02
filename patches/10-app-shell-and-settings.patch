@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
-index 88f5ddddb..8c6327a1d 100644
+index 88f5dddd..8c6327a1 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppIntroContent.kt
 @@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
@@ -105,7 +105,7 @@ index 88f5ddddb..8c6327a1d 100644
      }
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
-index 043aa3d11..b67e1e3e4 100644
+index 043aa3d1..b67e1e3e 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
 @@ -147,6 +147,10 @@ internal data class AppTabRequests(
@@ -139,7 +139,7 @@ index 043aa3d11..b67e1e3e4 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index cd117d530..a9c640b4f 100644
+index cd117d53..a9c640b4 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -338,7 +338,7 @@ index cd117d530..a9c640b4f 100644
                  modifier = Modifier
                      .align(Alignment.TopCenter)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
-index a6ccd5fd8..6ed0a0c87 100644
+index a6ccd5fd..6ed0a0c8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
 @@ -209,6 +209,24 @@ internal fun LazyListScope.advancedSettingsContent(
