@@ -313,10 +313,10 @@ index 00000000..2ba0a400
 +internal expect suspend fun resolveExternalStreamUrl(url: String): String
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt
 new file mode 100644
-index 00000000..5ef45fd1
+index 00000000..c66f90cd
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,205 @@
 +package com.nuvio.app.features.player
 +
 +import androidx.compose.foundation.layout.WindowInsets
@@ -508,6 +508,7 @@ index 00000000..5ef45fd1
 +        isAutoPlaySearching = false,
 +        autoPlaySourceName = if (countdown != null) "Infuse" else null,
 +        autoPlayCountdownSec = countdown,
++        stillWatchingCountdownSec = null, // Fork: the Infuse flow asks "still watching?" in its own dialog
 +        blurred = false,
 +        onPlayNext = {
 +            val target = ExternalUpNext.pending.value ?: return@NextEpisodeCard
