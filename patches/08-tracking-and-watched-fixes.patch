@@ -132,7 +132,7 @@ index 8ddf1ada..848609e5 100644
  
      fun isEpisodeWatched(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
-index 54c6b0b9..d4db09bf 100644
+index 82818d90..e6dee900 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
 @@ -1224,8 +1224,9 @@ object WatchProgressRepository {

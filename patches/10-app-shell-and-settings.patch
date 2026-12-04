@@ -139,7 +139,7 @@ index 043aa3d1..b67e1e3e 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index cd117d53..a9c640b4 100644
+index 0af3089f..a9608473 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -151,7 +151,7 @@ index cd117d53..a9c640b4 100644
  import androidx.compose.material.icons.filled.PlayArrow
  import androidx.compose.material.icons.filled.Replay
  import androidx.compose.material3.MaterialTheme
-@@ -107,6 +109,7 @@ import com.nuvio.app.features.cloud.playbackVideoId
+@@ -108,6 +110,7 @@ import com.nuvio.app.features.cloud.playbackVideoId
  import com.nuvio.app.features.cloud.providerPosterUrl
  import com.nuvio.app.features.collection.CollectionRepository
  import com.nuvio.app.features.collection.CollectionSyncService
@@ -159,7 +159,7 @@ index cd117d53..a9c640b4 100644
  import com.nuvio.app.features.details.MetaDetailsRepository
  import com.nuvio.app.features.details.MetaScreenSettingsRepository
  import com.nuvio.app.features.downloads.DownloadItem
-@@ -151,6 +154,10 @@ import com.nuvio.app.features.party.partyMediaKey
+@@ -152,6 +155,10 @@ import com.nuvio.app.features.party.partyMediaKey
  import com.nuvio.app.features.player.ExternalPlayerIntentResult
  import com.nuvio.app.features.player.externalPlaybackSession
  import com.nuvio.app.features.player.infusePlaybackCallbacks
@@ -170,7 +170,7 @@ index cd117d53..a9c640b4 100644
  import com.nuvio.app.features.player.recordExternalPlaybackProgress
  import com.nuvio.app.features.player.ExternalPlayerPlatform
  import com.nuvio.app.features.player.PlayerLaunch
-@@ -829,6 +836,8 @@ internal fun MainAppContent(
+@@ -830,6 +837,8 @@ internal fun MainAppContent(
              val fallbackSession = lastExternalPlayerLaunch?.externalPlaybackSession()
              coroutineScope.launch {
                  recordExternalPlaybackProgress(result, fallbackSession)
@@ -179,7 +179,7 @@ index cd117d53..a9c640b4 100644
                  result.callbackId?.let(infusePlaybackCallbacks::consume)
              }
          }
-@@ -947,7 +956,12 @@ internal fun MainAppContent(
+@@ -948,7 +957,12 @@ internal fun MainAppContent(
              }
  
              val baseRequest = launch.toExternalPlayerPlaybackRequest()
@@ -192,7 +192,7 @@ index cd117d53..a9c640b4 100644
                  !playerSettingsUiState.preferredSubtitleLanguage.equals(SubtitleLanguageOption.NONE, ignoreCase = true)
              val shouldSendSkipSegments = playerSettingsUiState.externalPlayerSendSkipSegments
              if (shouldForwardSubtitles) {
-@@ -960,14 +974,22 @@ internal fun MainAppContent(
+@@ -961,14 +975,22 @@ internal fun MainAppContent(
                  type = launch.contentType ?: launch.parentMetaType,
                  videoId = launch.videoId ?: launch.parentMetaId,
                  contentId = launch.parentMetaId,
@@ -216,7 +216,7 @@ index cd117d53..a9c640b4 100644
              return when (
                  val intentResult = ExternalPlayerPlatform.buildIntent(
                      request = enrichedRequest,
-@@ -1689,6 +1711,40 @@ internal fun MainAppContent(
+@@ -1690,6 +1712,40 @@ internal fun MainAppContent(
                              AppTabActions(
                                  onCatalogClick = onCatalogClick,
                                  onPosterClick = navController::openPreview,
@@ -257,7 +257,7 @@ index cd117d53..a9c640b4 100644
                                  onPosterLongClick = { meta ->
                                      openPosterActions(PosterActionTarget(preview = meta))
                                  },
-@@ -2118,6 +2174,11 @@ internal fun MainAppContent(
+@@ -2119,6 +2175,11 @@ internal fun MainAppContent(
                          item = preview,
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                      )
@@ -269,7 +269,7 @@ index cd117d53..a9c640b4 100644
                      val removesFromLibrary = isSaved &&
                          (posterActionTarget.libraryItem != null || !isRemoteLibrarySource)
                      NuvioPosterZoomActionOverlay(
-@@ -2133,11 +2194,16 @@ internal fun MainAppContent(
+@@ -2134,11 +2195,16 @@ internal fun MainAppContent(
                          anchor = selectedPosterAnchor,
                          actions = listOf(
                              PosterZoomOverlayAction(
@@ -291,7 +291,7 @@ index cd117d53..a9c640b4 100644
                                  },
                                  isDestructive = removesFromLibrary,
                                  exitAnimation = if (removesFromLibrary && !isRemoteLibrarySource) {
-@@ -2505,6 +2571,45 @@ internal fun MainAppContent(
+@@ -2506,6 +2572,45 @@ internal fun MainAppContent(
                      .zIndex(15f),
              )
  

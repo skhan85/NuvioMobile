@@ -751,18 +751,18 @@ index bd9d6e05..86f034f8 100644
                      SettingsSwitchRow(
                          title = stringResource(Res.string.settings_playback_external_player_send_skip_segments),
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackUpNextSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackUpNextSettings.kt
-index 3ae38e0e..6950b337 100644
+index 7cdd2e3e..1ac569aa 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackUpNextSettings.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackUpNextSettings.kt
-@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
- import androidx.compose.ui.hapticfeedback.HapticFeedbackType
- import androidx.compose.ui.platform.LocalHapticFeedback
+@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
  import androidx.compose.ui.unit.dp
+ import com.nuvio.app.features.player.MAX_STILL_WATCHING_EPISODE_THRESHOLD
+ import com.nuvio.app.features.player.MIN_STILL_WATCHING_EPISODE_THRESHOLD
 +import androidx.lifecycle.compose.collectAsStateWithLifecycle
  import com.nuvio.app.features.player.PlayerSettingsRepository
  import com.nuvio.app.features.streams.StreamAutoPlayMode
  import com.nuvio.app.features.watching.domain.WatchedThresholdSettings
-@@ -55,6 +56,24 @@ internal fun PlaybackUpNextSettings(
+@@ -57,6 +58,24 @@ internal fun PlaybackUpNextSettings(
                      isTablet = isTablet,
                      onCheckedChange = PlayerSettingsRepository::setStreamAutoPlayNextEpisodeEnabled,
                  )

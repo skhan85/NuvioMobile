@@ -471,7 +471,7 @@ index 00000000..cca311c6
 +    return ForkHomeSettings.styleFor(com.nuvio.app.features.profiles.ProfileRepository.state.value.activeProfile?.profileIndex ?: 1)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
-index afa51be0..c12d74ea 100644
+index f4c810bc..87219a5c 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 @@ -46,6 +46,10 @@ import com.nuvio.app.features.home.HomeCatalogSettingsItem
@@ -485,7 +485,7 @@ index afa51be0..c12d74ea 100644
  import com.nuvio.app.features.home.components.HomeEmptyStateCard
  import nuvio.composeapp.generated.resources.Res
  import nuvio.composeapp.generated.resources.action_retry
-@@ -93,7 +97,6 @@ import nuvio.composeapp.generated.resources.settings_homescreen_hidden_count
+@@ -95,7 +99,6 @@ import nuvio.composeapp.generated.resources.settings_homescreen_hidden_count
  import nuvio.composeapp.generated.resources.settings_homescreen_hide_hidden
  import nuvio.composeapp.generated.resources.settings_homescreen_show_hidden
  import nuvio.composeapp.generated.resources.settings_homescreen_hidden_rows_title
@@ -493,7 +493,7 @@ index afa51be0..c12d74ea 100644
  import org.jetbrains.compose.resources.stringResource
  import sh.calvin.reorderable.ReorderableCollectionItemScope
  import sh.calvin.reorderable.ReorderableItem
-@@ -222,6 +225,145 @@ internal fun LazyListScope.homescreenSettingsContent(
+@@ -225,6 +228,145 @@ internal fun LazyListScope.homescreenSettingsContent(
              }
          }
      }
