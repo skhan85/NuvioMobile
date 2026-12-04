@@ -407,6 +407,13 @@ def apply_and_rebase(repo: Path, patches_dir: Path, write_patches_dir: Path | No
         print(f"Rebased patches from {base[:10]} onto {target[:10]}" + (" (with auto-resolution)." if auto_resolved else "."))
         for note in resolved_notes:
             print(f"  auto-resolved: {note}")
+        # Fork: hand the auto-resolved spots to the workflow so they land in the commit message and
+        # the release notes, where a surprise in the app can be traced back to them.
+        notes_file = os.environ.get("REBASE_NOTES_FILE")
+        if notes_file and resolved_notes:
+            with open(notes_file, "a", encoding="utf-8") as f:
+                for note in resolved_notes:
+                    f.write(note + "\n")
 
     if write_patches_dir is not None and base != target:
         written = _export_patches(repo, target, write_patches_dir, patch_names)

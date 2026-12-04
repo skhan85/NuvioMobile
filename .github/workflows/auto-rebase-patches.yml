@@ -38,11 +38,22 @@ jobs:
 
       - name: Refresh patches onto upstream HEAD
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          rc=0
+          export REBASE_NOTES_FILE="${RUNNER_TEMP}/auto-resolved.txt"
           python3 scripts/rebase_patches.py refresh \
             --upstream-url "${UPSTREAM_URL}" \
             --upstream-branch "${UPSTREAM_BRANCH}" \
-            --patches patches
+            --patches patches || rc=$?
+          # Fork: a real conflict (rc=2) is left for the patch-update task and the release workflow's
+          # 36-hour grace period, so it does not fail here and send an email straight away.
+          if [[ $rc -eq 2 ]]; then
+            echo "::warning::Semantic conflict needs a manual rebase; leaving patches unchanged."
+            echo "### Semantic conflict needs a manual rebase" >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          elif [[ $rc -ne 0 ]]; then
+            exit "$rc"
+          fi
 
       - name: Commit, push, and trigger release build if updated
         run: |
@@ -55,7 +66,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add patches/
-          git commit -m "Auto-rebase patches onto upstream ${new_base}"
+          msg="Auto-rebase patches onto upstream ${new_base}"
+          if [[ -s "${RUNNER_TEMP}/auto-resolved.txt" ]]; then
+            msg+=$'\n\nClashes settled automatically (patch:file (rule)):'
+            while IFS= read -r line; do msg+=$'\n'"- ${line}"; done < "${RUNNER_TEMP}/auto-resolved.txt"
+          fi
+          git commit -m "${msg}"
           git push origin "HEAD:${TARGET_BRANCH}"
           # Pushes using GITHUB_TOKEN do not start other workflows automatically.
           gh workflow run infuse-fork-release.yml --ref "${TARGET_BRANCH}"

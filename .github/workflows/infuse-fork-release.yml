@@ -273,6 +273,7 @@ jobs:
           echo '**/strings.xml merge=union' >> "$(git rev-parse --git-path info/attributes)"
           target="$(git rev-parse HEAD)"
           rc=0
+          export REBASE_NOTES_FILE="${RUNNER_TEMP}/auto-resolved.txt"
           python3 ../fork/scripts/rebase_patches.py apply --repo . --patches ../fork/patches || rc=$?
           if [[ $rc -eq 1 ]]; then
             exit 1
@@ -452,6 +453,10 @@ jobs:
           mv "${src_ipa}" "${dst}"
           notes="NuvioMobile-Enhanced ${{ needs.prepare.outputs.upstream_tag }} (${{ needs.prepare.outputs.source_sha }}) with fork patches:"
           for patch in fork/patches/*.patch; do notes+=$'\n'"- $(basename "${patch}")"; done
+          if [[ -s "${RUNNER_TEMP}/auto-resolved.txt" ]]; then
+            notes+=$'\n\n'"Patch clashes the build settled on its own (check these first if something looks off):"
+            while IFS= read -r line; do notes+=$'\n'"- ${line}"; done < "${RUNNER_TEMP}/auto-resolved.txt"
+          fi
           gh release create "${TAG}" "${dst}" \
             --repo "${GITHUB_REPOSITORY}" \
             --target "${{ github.ref_name }}" \

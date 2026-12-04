@@ -2,6 +2,7 @@
 """Unit and git-integration tests for scripts/rebase_patches.py."""
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 import unittest
@@ -172,8 +173,14 @@ class RebasePatchesTests(unittest.TestCase):
             g("commit", "-m", "upstream equatable")
             new_sha = g("rev-parse", "HEAD")
 
-            rc = rp.apply_and_rebase(repo, patches_dir, write_patches_dir=patches_dir)
+            notes_file = root / "notes.txt"
+            os.environ["REBASE_NOTES_FILE"] = str(notes_file)
+            try:
+                rc = rp.apply_and_rebase(repo, patches_dir, write_patches_dir=patches_dir)
+            finally:
+                del os.environ["REBASE_NOTES_FILE"]
             self.assertEqual(rc, 0)
+            self.assertIn("0001-card.patch:Card.swift", notes_file.read_text(encoding="utf-8"))
             self.assertEqual((patches_dir / "BASE").read_text(encoding="utf-8").strip(), new_sha)
             merged_text = f.read_text(encoding="utf-8")
             self.assertIn(".equatable()", merged_text)
