@@ -422,10 +422,28 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          if ! ./scripts/build-ios-ipa.sh 2>&1 | tee build.log; then
-            # Surface compile errors as annotations, readable without downloading the full log.
-            grep -E "^e: |error: |\\.kt:[0-9]+:[0-9]+ |Unresolved reference" build.log | sort -u | head -40 \
-              | sed -e 's/%/%25/g' -e 's/^/::error::/' || true
+          # Fork: a download that fails (a dependency or Gradle plugin "not found", a timeout) is
+          # usually a mirror that hasn't caught up with a version upstream just moved to, or a
+          # network blip. Wait and try once more before calling the build failed.
+          resolve_failure='was not found in any of the following sources|Could not resolve|Could not (GET|HEAD|download)|Read timed out|Connection reset|Connect timed out|Received status code 5[0-9][0-9]'
+          ok=0
+          # Only when it failed early: a late failure leaves no time for a second full build.
+          for attempt in 1 2; do
+            started=$(date +%s)
+            if ./scripts/build-ios-ipa.sh 2>&1 | tee build.log; then ok=1; break; fi
+            if [[ $attempt -eq 1 ]] && (( $(date +%s) - started < 1800 )) && grep -qE "${resolve_failure}" build.log; then
+              echo "::warning::Download failed during the build; retrying in 5 minutes."
+              sleep 300
+              continue
+            fi
+            break
+          done
+          if [[ $ok -ne 1 ]]; then
+            # Surface compile errors and Gradle's own error text as annotations, readable without
+            # downloading the full log.
+            { grep -E "^e: |error: |\\.kt:[0-9]+:[0-9]+ |Unresolved reference" build.log
+              grep -A3 "What went wrong" build.log | grep -vE "What went wrong|^--$|^\s*$"
+            } | sort -u | head -40 | sed -e 's/%/%25/g' -e 's/^/::error::/' || true
             exit 1
           fi
 
