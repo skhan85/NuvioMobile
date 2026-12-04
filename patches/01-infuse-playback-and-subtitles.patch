@@ -728,10 +728,10 @@ index 00000000..d492b005
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackPlayerSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackPlayerSettings.kt
-index 9b3d0890..2f34a5e1 100644
+index bd9d6e05..86f034f8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackPlayerSettings.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackPlayerSettings.kt
-@@ -67,7 +67,8 @@ internal fun PlaybackPlayerSettings(
+@@ -69,7 +69,8 @@ internal fun PlaybackPlayerSettings(
                          onClick = { showExternalPlayerAppDialog = true },
                      )
                  }
@@ -741,7 +741,7 @@ index 9b3d0890..2f34a5e1 100644
                      SettingsGroupDivider(isTablet = isTablet)
                      SettingsSwitchRow(
                          title = stringResource(Res.string.settings_playback_external_player_forward_subtitles),
-@@ -76,6 +77,8 @@ internal fun PlaybackPlayerSettings(
+@@ -78,6 +79,8 @@ internal fun PlaybackPlayerSettings(
                          isTablet = isTablet,
                          onCheckedChange = PlayerSettingsRepository::setExternalPlayerForwardSubtitles,
                      )
