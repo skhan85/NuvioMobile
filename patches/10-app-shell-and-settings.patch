@@ -338,10 +338,10 @@ index 0af3089f..a9608473 100644
                  modifier = Modifier
                      .align(Alignment.TopCenter)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
-index a6ccd5fd..6ed0a0c8 100644
+index e1d02ba9..d5f7072d 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
-@@ -209,6 +209,24 @@ internal fun LazyListScope.advancedSettingsContent(
+@@ -213,6 +213,24 @@ internal fun LazyListScope.advancedSettingsContent(
                          }
                      },
                  )

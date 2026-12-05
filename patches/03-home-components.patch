@@ -220,7 +220,7 @@ index c0406a9e..526cd0dc 100644
                  text = folder.title,
                  style = MaterialTheme.typography.bodyMedium,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
-index 560b71b1..25ac58e7 100644
+index 87189133..cfa98d1e 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 @@ -3,6 +3,11 @@ package com.nuvio.app.features.home.components
@@ -244,7 +244,7 @@ index 560b71b1..25ac58e7 100644
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.key
  import androidx.compose.runtime.remember
-@@ -348,8 +355,37 @@ private fun HomeContinueWatchingSectionContent(
+@@ -351,8 +358,37 @@ private fun HomeContinueWatchingSectionContent(
          }
          val displayEntries = disintegration.sync(dataSourceKey, items, disintegrationRequest)
  
@@ -283,7 +283,7 @@ index 560b71b1..25ac58e7 100644
              entries = displayEntries,
              modifier = modifier,
              headerHorizontalPadding = sectionPadding,
-@@ -366,7 +402,16 @@ private fun HomeContinueWatchingSectionContent(
+@@ -369,7 +405,16 @@ private fun HomeContinueWatchingSectionContent(
                  disintegrating = entry.exiting,
                  onDisintegrated = { disintegration.onDisintegrated(entry.key) },
              ) {
@@ -301,7 +301,7 @@ index 560b71b1..25ac58e7 100644
                      ContinueWatchingSectionStyle.Card -> ContinueWatchingCard(
                          item = item,
                          useEpisodeThumbnails = useEpisodeThumbnails,
-@@ -768,7 +813,7 @@ private fun ContinueWatchingCard(
+@@ -773,7 +818,7 @@ private fun ContinueWatchingCard(
                  contentScale = ContentScale.Crop,
              )
          }
@@ -310,7 +310,7 @@ index 560b71b1..25ac58e7 100644
          if (showCardText) Column(
              modifier = Modifier
                  .align(Alignment.BottomStart)
-@@ -961,6 +1006,7 @@ private fun ContinueWatchingWideCard(
+@@ -967,6 +1012,7 @@ private fun ContinueWatchingWideCard(
                          overflow = TextOverflow.Ellipsis,
                      )
                      if (item.shufflePlayback) ShuffleBadge()
@@ -318,7 +318,7 @@ index 560b71b1..25ac58e7 100644
                      if (item.progressFraction <= 0f && item.seasonNumber != null && item.episodeNumber != null) {
                          val todayIsoDate = CurrentDateProvider.todayIsoDate()
                          val badgeText = when {
-@@ -1079,7 +1125,7 @@ private fun ContinueWatchingPosterCard(
+@@ -1089,7 +1135,7 @@ private fun ContinueWatchingPosterCard(
                      contentScale = if (item.isCloudLibraryItem()) ContentScale.Fit else ContentScale.Crop,
                  )
              }
@@ -327,7 +327,7 @@ index 560b71b1..25ac58e7 100644
              if (showStatusBadge && item.progressFraction <= 0f && item.seasonNumber != null && item.episodeNumber != null) {
                  Box(
                      modifier = Modifier
-@@ -1163,6 +1209,157 @@ private fun ContinueWatchingPosterCard(
+@@ -1177,6 +1223,157 @@ private fun ContinueWatchingPosterCard(
      }
  }
  
