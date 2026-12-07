@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
-index 57babf0e..ad7d11e1 100644
+index 57babf0e..d9f44c45 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
 @@ -1,5 +1,9 @@
@@ -295,7 +295,15 @@ index 57babf0e..ad7d11e1 100644
      private suspend fun fetchMoreLikeThis(
          tmdbId: Int,
          mediaType: String,
-@@ -2141,6 +2412,48 @@ private data class TmdbReleaseDate(
+@@ -1347,6 +1618,7 @@ object TmdbMetadataService {
+                     releaseInfo = (recommendation.releaseDate ?: recommendation.firstAirDate)?.take(4),
+                     rawReleaseDate = recommendation.releaseDate ?: recommendation.firstAirDate,
+                     imdbRating = recommendation.voteAverage?.formatRating(),
++                    genres = com.nuvio.app.features.home.ForkGenres.names(recommendation.genreIds, inferredType), // Fork
+                 )
+             }
+ 
+@@ -2141,6 +2413,48 @@ private data class TmdbReleaseDate(
      val certification: String? = null,
  )
  
@@ -344,7 +352,16 @@ index 57babf0e..ad7d11e1 100644
  @Serializable
  private data class TmdbTvContentRatingsResponse(
      val results: List<TmdbTvContentRating> = emptyList(),
-@@ -2389,3 +2702,31 @@ private fun originalImagePath(images: List<TmdbImage>?, originalLanguage: String
+@@ -2186,6 +2500,8 @@ private data class TmdbRecommendationItem(
+     @SerialName("first_air_date") val firstAirDate: String? = null,
+     @SerialName("vote_average") val voteAverage: Double? = null,
+     @SerialName("media_type") val mediaType: String? = null,
++    // Fork: genres for the kids filter and for spreading "Because you watched" rows.
++    @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
+ )
+ 
+ @Serializable
+@@ -2389,3 +2705,32 @@ private fun originalImagePath(images: List<TmdbImage>?, originalLanguage: String
          ?.filePath
          ?.trim()
  }
@@ -374,5 +391,6 @@ index 57babf0e..ad7d11e1 100644
 +                releaseInfo = (item.releaseDate ?: item.firstAirDate)?.take(4),
 +                rawReleaseDate = item.releaseDate ?: item.firstAirDate,
 +                imdbRating = item.voteAverage?.formatRating(),
++                genres = com.nuvio.app.features.home.ForkGenres.names(item.genreIds, type), // Fork
 +            )
 +        }

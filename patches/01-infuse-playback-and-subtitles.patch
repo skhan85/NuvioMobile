@@ -313,10 +313,10 @@ index 00000000..2ba0a400
 +internal expect suspend fun resolveExternalStreamUrl(url: String): String
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt
 new file mode 100644
-index 00000000..c66f90cd
+index 00000000..4d7fa3ec
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,220 @@
 +package com.nuvio.app.features.player
 +
 +import androidx.compose.foundation.layout.WindowInsets
@@ -398,6 +398,20 @@ index 00000000..c66f90cd
 +            ?: return
 +        val video = PlayerNextEpisodeRules.resolveNextEpisode(meta.videos, season, episode) ?: return
 +        val aired = PlayerNextEpisodeRules.hasEpisodeAired(video.released)
++        // Fork: find the next episode's sources during the countdown (same search the Play below
++        // runs), so Infuse opens as soon as the countdown ends or the card is tapped.
++        if (aired) {
++            com.nuvio.app.features.details.DetailPreload.schedule(
++                com.nuvio.app.features.details.DetailPreload.Target(
++                    type = session.contentType,
++                    videoId = video.id,
++                    parentMetaId = session.parentMetaId,
++                    season = video.season,
++                    episode = video.episode,
++                ),
++                dwellMs = 0L,
++            )
++        }
 +        pendingState.value = Pending(
 +            session = session,
 +            next = NextEpisodeInfo(
@@ -421,7 +435,8 @@ index 00000000..c66f90cd
 +        PlayerSettingsRepository.ensureLoaded()
 +        val minutes = PlayerSettingsRepository.uiState.value.nextEpisodeThresholdMinutesBeforeEnd
 +        val windowMs = maxOf(2 * 60_000L, (minutes * 60_000f).toLong())
-+        return result.positionMs >= durationMs * 9 / 10 || durationMs - result.positionMs <= windowMs
++        // Fork: 85% (not 90%), so stopping during a finale's long end credits still counts.
++        return result.positionMs >= durationMs * 85 / 100 || durationMs - result.positionMs <= windowMs
 +    }
 +
 +    fun dismiss() {

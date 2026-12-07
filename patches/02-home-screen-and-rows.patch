@@ -142,12 +142,78 @@ index 00000000..ef5a3420
 +        return runCatching { LocalDate.parse(day) }.getOrNull()
 +    }
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt
+new file mode 100644
+index 00000000..41e3319f
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt
+@@ -0,0 +1,60 @@
++package com.nuvio.app.features.home
++
++/**
++ * Fork: TMDB genre names, and spreading a row across genres.
++ *
++ * TMDB lists (recommendations, trending) only give genre ids; [names] turns them into the names
++ * the rest of the app uses, so the kids filter can see them and rows can be spread out.
++ */
++object ForkGenres {
++    private val movieGenres = mapOf(
++        28 to "Action", 12 to "Adventure", 16 to "Animation", 35 to "Comedy", 80 to "Crime",
++        99 to "Documentary", 18 to "Drama", 10751 to "Family", 14 to "Fantasy", 36 to "History",
++        27 to "Horror", 10402 to "Music", 9648 to "Mystery", 10749 to "Romance",
++        878 to "Science Fiction", 10770 to "TV Movie", 53 to "Thriller", 10752 to "War",
++        37 to "Western",
++    )
++    private val tvGenres = mapOf(
++        10759 to "Action & Adventure", 16 to "Animation", 35 to "Comedy", 80 to "Crime",
++        99 to "Documentary", 18 to "Drama", 10751 to "Family", 10762 to "Kids", 9648 to "Mystery",
++        10763 to "News", 10764 to "Reality", 10765 to "Sci-Fi & Fantasy", 10766 to "Soap",
++        10767 to "Talk", 10768 to "War & Politics", 37 to "Western",
++    )
++
++    /** Genre names for TMDB [ids]; [type] is "series" / "tv" or "movie". */
++    fun names(ids: List<Int>, type: String): List<String> {
++        if (ids.isEmpty()) return emptyList()
++        val series = type.equals("series", true) || type.equals("tv", true)
++        val primary = if (series) tvGenres else movieGenres
++        val other = if (series) movieGenres else tvGenres
++        return ids.mapNotNull { primary[it] ?: other[it] }.distinct()
++    }
++
++    /** At most this many titles in a row may share their main genre. */
++    private const val MAX_RUN = 3
++
++    /**
++     * Reorders [items] so no more than three titles in a row share their main (first) genre,
++     * keeping the original order wherever it can: each place takes the earliest title that
++     * doesn't extend a run, and falls back to the next title when none is left. Titles without
++     * genres never count as a run.
++     */
++    fun spread(items: List<MetaPreview>): List<MetaPreview> {
++        if (items.size <= MAX_RUN) return items
++        val pool = items.toMutableList()
++        val result = ArrayList<MetaPreview>(items.size)
++        while (pool.isNotEmpty()) {
++            val runGenre = result.takeLast(MAX_RUN)
++                .takeIf { it.size == MAX_RUN }
++                ?.map { main(it) }
++                ?.distinct()
++                ?.singleOrNull()
++            val index = if (runGenre == null) 0
++            else pool.indexOfFirst { main(it) != runGenre }.takeIf { it >= 0 } ?: 0
++            result += pool.removeAt(index)
++        }
++        return result
++    }
++
++    private fun main(item: MetaPreview): String? = item.genres.firstOrNull()?.trim()?.lowercase()
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
 new file mode 100644
-index 00000000..7f6d7d6f
+index 00000000..c67b3428
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,229 @@
 +package com.nuvio.app.features.home
 +
 +import com.nuvio.app.features.catalog.CatalogTarget
@@ -226,7 +292,8 @@ index 00000000..7f6d7d6f
 +                key = BECAUSE_KEY_PREFIX + anchor.id,
 +                title = anchor.title,
 +                type = anchor.type,
-+                items = items,
++                // No more than three titles of the same genre in a row.
++                items = ForkGenres.spread(items),
 +            )
 +        }
 +        mutex.withLock {
@@ -378,10 +445,10 @@ index 00000000..7f6d7d6f
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt
 new file mode 100644
-index 00000000..59206924
+index 00000000..9e8cf6a4
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,131 @@
 +package com.nuvio.app.features.home
 +
 +import androidx.compose.runtime.Composable
@@ -410,6 +477,7 @@ index 00000000..59206924
 + * Fork: kids rating limit (Disney+-style). On a profile with it on, titles rated above
 + * PG / TV-PG are hidden from Home rows, collections, search and More Like This. Ratings come
 + * from TMDB (US first) and are kept for the session; titles with no known rating stay hidden.
++ * Horror, crime, thriller and war titles stay hidden whatever their rating says.
 + */
 +object ForkKidsFilter {
 +    private val allowedRatings = setOf(
@@ -431,13 +499,25 @@ index 00000000..59206924
 +        return normalized.isNotEmpty() && normalized in allowedRatings
 +    }
 +
++    /**
++     * Genres a kids profile never sees (a TV-PG crime drama, a PG horror). Matched against the
++     * start of each genre name, so "War & Politics" and "Crime Thriller" count too.
++     */
++    private val blockedGenres = listOf("horror", "crime", "thriller", "war")
++
++    fun hasBlockedGenre(genres: List<String>): Boolean = genres.any { genre ->
++        val name = genre.trim().lowercase()
++        blockedGenres.any { name == it || name.startsWith("$it ") }
++    }
++
 +    private fun key(item: MetaPreview) = item.stableKey()
 +
 +    /** Items a kids profile may see now; unknown ratings are looked up and fill in later. */
 +    fun visible(items: List<MetaPreview>, known: Map<String, Boolean>): List<MetaPreview> {
-+        val unknown = items.filter { known[key(it)] == null }
++        val candidates = items.filterNot { hasBlockedGenre(it.genres) }
++        val unknown = candidates.filter { known[key(it)] == null }
 +        if (unknown.isNotEmpty()) request(unknown)
-+        return items.filter { known[key(it)] == true }
++        return candidates.filter { known[key(it)] == true }
 +    }
 +
 +    private fun request(items: List<MetaPreview>) {
@@ -458,7 +538,8 @@ index 00000000..59206924
 +    }
 +
 +    /** Waits for every rating first (search: a short list worth a brief wait). */
-+    suspend fun resolvedVisible(items: List<MetaPreview>): List<MetaPreview> {
++    suspend fun resolvedVisible(all: List<MetaPreview>): List<MetaPreview> {
++        val items = all.filterNot { hasBlockedGenre(it.genres) }
 +        val known = _verdicts.value
 +        coroutineScope {
 +            items.filter { known[key(it)] == null }.take(60).map { item ->
