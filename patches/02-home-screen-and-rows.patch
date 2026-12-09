@@ -1,6 +1,6 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt
 new file mode 100644
-index 00000000..ef5a3420
+index 000000000..ef5a34207
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt
 @@ -0,0 +1,138 @@
@@ -144,7 +144,7 @@ index 00000000..ef5a3420
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt
 new file mode 100644
-index 00000000..41e3319f
+index 000000000..41e3319f4
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt
 @@ -0,0 +1,60 @@
@@ -210,7 +210,7 @@ index 00000000..41e3319f
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
 new file mode 100644
-index 00000000..c67b3428
+index 000000000..c67b3428a
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
 @@ -0,0 +1,229 @@
@@ -445,7 +445,7 @@ index 00000000..c67b3428
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt
 new file mode 100644
-index 00000000..9e8cf6a4
+index 000000000..9e8cf6a43
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkKidsFilter.kt
 @@ -0,0 +1,131 @@
@@ -582,7 +582,7 @@ index 00000000..9e8cf6a4
 +    }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkLanguages.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkLanguages.kt
 new file mode 100644
-index 00000000..6198594f
+index 000000000..6198594f8
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkLanguages.kt
 @@ -0,0 +1,190 @@
@@ -778,7 +778,7 @@ index 00000000..6198594f
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt
 new file mode 100644
-index 00000000..80665f65
+index 000000000..80665f65c
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNetflixHome.kt
 @@ -0,0 +1,506 @@
@@ -1290,7 +1290,7 @@ index 00000000..80665f65
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt
 new file mode 100644
-index 00000000..236d539d
+index 000000000..236d539da
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt
 @@ -0,0 +1,108 @@
@@ -1404,7 +1404,7 @@ index 00000000..236d539d
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkTitleFeedback.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkTitleFeedback.kt
 new file mode 100644
-index 00000000..225c6bf7
+index 000000000..225c6bf7d
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkTitleFeedback.kt
 @@ -0,0 +1,97 @@
@@ -1506,7 +1506,7 @@ index 00000000..225c6bf7
 +    internal fun matches(a: String, b: String): Boolean = key(a) == key(b)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
-index af3fa59f..67df0c1b 100644
+index af3fa59f1..67df0c1bf 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
 @@ -28,6 +28,8 @@ import kotlinx.coroutines.delay
@@ -1540,7 +1540,7 @@ index af3fa59f..67df0c1b 100644
          val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
          preloadedSnapshot = HomeSnapshotStore.load(profileKey)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index d6a63103..950f7c3a 100644
+index 27643f979..150f218ed 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 @@ -1,12 +1,18 @@
@@ -1615,7 +1615,7 @@ index d6a63103..950f7c3a 100644
      LaunchedEffect(activeProfileId, continueWatchingListState) {
          snapshotFlow { continueWatchingListState.isScrollInProgress }.collect { isScrolling ->
              if (isScrolling) hasUserScrolledContinueWatching = true
-@@ -603,6 +655,20 @@ fun HomeScreen(
+@@ -605,6 +657,20 @@ fun HomeScreen(
      val shuffledContinueWatchingItems = remember(rawShuffledContinueWatchingItems, cwPosterPattern) {
          rawShuffledContinueWatchingItems.withCustomPosterUrls(cwPosterPattern)
      }
@@ -1636,7 +1636,7 @@ index d6a63103..950f7c3a 100644
      val (continueWatchingItems, upcomingItems) = remember(
          shuffledContinueWatchingItems,
          continueWatchingPreferences.sortMode,
-@@ -951,9 +1017,12 @@ fun HomeScreen(
+@@ -953,9 +1019,12 @@ fun HomeScreen(
      val collectionsMap = remember(visibleCollections) {
          visibleCollections.associateBy { "collection_${it.id}" }
      }
@@ -1651,7 +1651,7 @@ index d6a63103..950f7c3a 100644
      val enabledHomeItems = remember(homeSettingsUiState.items) {
          homeSettingsUiState.items.filter { it.enabled }
      }
-@@ -1049,9 +1118,16 @@ fun HomeScreen(
+@@ -1051,9 +1120,16 @@ fun HomeScreen(
              { url -> activeHeroArtworkUrl = url }
          }
  
@@ -1670,7 +1670,7 @@ index d6a63103..950f7c3a 100644
                  horizontalPadding = 0.dp,
                  topPadding = if (showHeroSlot) 0.dp else null,
                  listState = homeListState,
-@@ -1106,6 +1182,22 @@ fun HomeScreen(
+@@ -1108,6 +1184,22 @@ fun HomeScreen(
                      }
                  }
  
@@ -1693,7 +1693,7 @@ index d6a63103..950f7c3a 100644
                  when {
                      isInitialHomeContentLoading -> {
                          homeContinueWatchingSections(
-@@ -1234,6 +1326,49 @@ fun HomeScreen(
+@@ -1236,6 +1328,49 @@ fun HomeScreen(
                          disintegrationRequest = continueWatchingDisintegrationRequest,
                          )
  
@@ -1743,7 +1743,7 @@ index d6a63103..950f7c3a 100644
                          keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                              val settingsItem = keyedSettingsItem.value
                              if (settingsItem.isCollection) {
-@@ -1275,6 +1410,9 @@ fun HomeScreen(
+@@ -1277,6 +1412,9 @@ fun HomeScreen(
                      }
                  }
              }
@@ -1753,7 +1753,7 @@ index d6a63103..950f7c3a 100644
          }
      }
  }
-@@ -1742,6 +1880,19 @@ internal fun buildHomeContinueWatchingItems(
+@@ -1744,6 +1882,19 @@ internal fun buildHomeContinueWatchingItems(
              val key = candidate.item.parentMetaId.ifBlank { candidate.item.videoId }
              seen.add(key)
          }
@@ -1774,7 +1774,7 @@ index d6a63103..950f7c3a 100644
      return when (sortMode) {
          ContinueWatchingSortMode.DEFAULT,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt
-index a6269454..333325a1 100644
+index a6269454f..333325a1a 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ReleaseInfoUtils.kt
 @@ -39,4 +39,7 @@ internal fun HomeCatalogSection.filterReleasedItems(
@@ -1787,10 +1787,10 @@ index a6269454..333325a1 100644
 +    item.isUnreleased(todayIsoDate, nowEpochMs) || CinemaOnlyReleases.isCinemaOnly(item, todayIsoDate)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
-index ce9a9f8a..51c05ce0 100644
+index 7768bc57d..4ae33821a 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
-@@ -58,6 +58,9 @@ object EpisodeReleaseNotificationsRepository {
+@@ -59,6 +59,9 @@ object EpisodeReleaseNotificationsRepository {
  
      private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
  
@@ -1800,7 +1800,7 @@ index ce9a9f8a..51c05ce0 100644
      init {
          scope.launch {
              for (ignored in refreshRequests) {
-@@ -72,11 +75,20 @@ object EpisodeReleaseNotificationsRepository {
+@@ -73,11 +76,20 @@ object EpisodeReleaseNotificationsRepository {
                  if (!hasLoaded) return@collectLatest
  
                  val changed = reconcileTrackedShows(state)
@@ -1824,7 +1824,7 @@ index ce9a9f8a..51c05ce0 100644
                  }
              }
          }
-@@ -344,6 +356,26 @@ object EpisodeReleaseNotificationsRepository {
+@@ -345,6 +357,26 @@ object EpisodeReleaseNotificationsRepository {
          return changed
      }
  
@@ -1851,7 +1851,7 @@ index ce9a9f8a..51c05ce0 100644
      private fun inferFollowedOnIsoDate(item: LibraryItem): String {
          if (item.savedAtEpochMs >= MinReasonableSavedAtEpochMs) {
              return EpisodeReleaseNotificationsClock.isoDateFromEpochMs(item.savedAtEpochMs)
-@@ -392,7 +424,11 @@ object EpisodeReleaseNotificationsRepository {
+@@ -393,7 +425,11 @@ object EpisodeReleaseNotificationsRepository {
                  errorMessage = null,
              )
  
@@ -1864,7 +1864,7 @@ index ce9a9f8a..51c05ce0 100644
                  runCatching { EpisodeReleaseNotificationPlatform.clearScheduledEpisodeReleaseNotifications() }
                  _uiState.value = _uiState.value.copy(
                      isLoading = false,
-@@ -424,8 +460,7 @@ object EpisodeReleaseNotificationsRepository {
+@@ -425,8 +461,7 @@ object EpisodeReleaseNotificationsRepository {
              cachedRequestsByShowKey = requestsByShowKey
              persist()
  

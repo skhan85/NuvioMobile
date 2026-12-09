@@ -1,8 +1,8 @@
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
-index 6533713a..d5038dc7 100644
+index d38f3ed90..f89e55ae2 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
-@@ -195,6 +195,7 @@ open class MainActivity : AppCompatActivity() {
+@@ -196,6 +196,7 @@ open class MainActivity : AppCompatActivity() {
          ProfileTitleFactsStorage.initialize(applicationContext)
          PluginStorage.initialize(applicationContext)
          CollectionMobileSettingsStorage.initialize(applicationContext)
@@ -12,7 +12,7 @@ index 6533713a..d5038dc7 100644
          DownloadsStoragePlatform.initialize(applicationContext)
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.android.kt
 new file mode 100644
-index 00000000..e3b665eb
+index 000000000..e3b665ebc
 --- /dev/null
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.android.kt
 @@ -0,0 +1,65 @@
@@ -82,11 +82,11 @@ index 00000000..e3b665eb
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
-index ebc28a5a..77016d6e 100644
+index 4f0e2ff06..db4a2a59b 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
-@@ -136,6 +136,8 @@ fun NuvioPosterCard(
-     isWatched: Boolean = false,
+@@ -137,6 +137,8 @@ fun NuvioPosterCard(
+     isInLibrary: Boolean = false,
      onClick: (() -> Unit)? = null,
      onLongClick: (() -> Unit)? = null,
 +    // Fork: extra content drawn over the artwork (Netflix TOP 10 / New Episode tags).
@@ -94,15 +94,15 @@ index ebc28a5a..77016d6e 100644
  ) {
      val posterCardStyle = rememberPosterCardStyleUiState()
      val tokens = MaterialTheme.nuvio
-@@ -242,6 +244,7 @@ fun NuvioPosterCard(
+@@ -243,6 +245,7 @@ fun NuvioPosterCard(
              }
  
-             NuvioPosterWatchedOverlay(isWatched = isWatched)
+             NuvioPosterWatchedOverlay(isWatched = isWatched, isInLibrary = isInLibrary)
 +            overlay()
          }
          if (shouldShowTitleBelow) {
              Text(
-@@ -276,7 +279,9 @@ private fun NuvioShelfSectionHeader(
+@@ -277,7 +280,9 @@ private fun NuvioShelfSectionHeader(
      viewAllPillSize: NuvioViewAllPillSize = NuvioViewAllPillSize.Default,
  ) {
      val tokens = MaterialTheme.nuvio
@@ -114,7 +114,7 @@ index ebc28a5a..77016d6e 100644
          modifier = modifier.fillMaxWidth(),
      ) {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
-index 664b15ac..61c800ee 100644
+index 664b15ac0..61c800ee4 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
 @@ -200,11 +200,13 @@ fun NuvioTheme(
@@ -137,7 +137,7 @@ index 664b15ac..61c800ee 100644
      CompositionLocalProvider(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
 new file mode 100644
-index 00000000..b3db149d
+index 000000000..b3db149dc
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
 @@ -0,0 +1,210 @@
@@ -353,7 +353,7 @@ index 00000000..b3db149d
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkStyle.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkStyle.kt
 new file mode 100644
-index 00000000..cca311c6
+index 000000000..cca311c67
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkStyle.kt
 @@ -0,0 +1,113 @@
@@ -471,7 +471,7 @@ index 00000000..cca311c6
 +    return ForkHomeSettings.styleFor(com.nuvio.app.features.profiles.ProfileRepository.state.value.activeProfile?.profileIndex ?: 1)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
-index f4c810bc..87219a5c 100644
+index f4c810bc3..87219a5cd 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 @@ -46,6 +46,10 @@ import com.nuvio.app.features.home.HomeCatalogSettingsItem
@@ -640,7 +640,7 @@ index f4c810bc..87219a5c 100644
          if (isCatalogLoading && items.isEmpty()) {
              Box(
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt
-index 7db39ac7..2f6d85fa 100644
+index 7db39ac76..2f6d85fa7 100644
 --- a/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt
 +++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/core/ui/NuvioAsyncImage.ios.kt
 @@ -32,23 +32,28 @@ internal actual fun NuvioAsyncImage(
@@ -681,7 +681,7 @@ index 7db39ac7..2f6d85fa 100644
                  bitmap = state.bitmap,
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.ios.kt
 new file mode 100644
-index 00000000..16ee6aab
+index 000000000..16ee6aab8
 --- /dev/null
 +++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/home/ForkHomeSettingsStorage.ios.kt
 @@ -0,0 +1,67 @@

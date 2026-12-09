@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt
-index e8e2d83b..35bcc35b 100644
+index e8e2d83b8..35bcc35bf 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCatalogSection.kt
 @@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
@@ -52,7 +52,7 @@ index e8e2d83b..35bcc35b 100644
      }
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
-index c0406a9e..526cd0dc 100644
+index c0406a9ef..526cd0dc1 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
 @@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
@@ -220,7 +220,7 @@ index c0406a9e..526cd0dc 100644
                  text = folder.title,
                  style = MaterialTheme.typography.bodyMedium,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
-index 87189133..cfa98d1e 100644
+index 87189133a..cfa98d1ea 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 @@ -3,6 +3,11 @@ package com.nuvio.app.features.home.components
@@ -486,7 +486,7 @@ index 87189133..cfa98d1e 100644
  private fun ArtworkPanel(
      imageUrl: String?,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
-index 340dccee..56f8f61a 100644
+index 340dcceef..56f8f61a1 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 @@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
@@ -612,7 +612,7 @@ index 340dccee..56f8f61a 100644
              Spacer(modifier = Modifier.height(10.dp))
              Text(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt
-index df86bf7b..dc334ebe 100644
+index c209039a6..7b6c97dbe 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt
 @@ -8,6 +8,7 @@ import com.nuvio.app.core.ui.NuvioPosterShape
@@ -621,9 +621,9 @@ index df86bf7b..dc334ebe 100644
  import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 +import com.nuvio.app.features.home.ForkCardBadgeOverlay
  import com.nuvio.app.features.home.MetaPreview
+ import com.nuvio.app.features.library.LocalLibraryMembershipLookup
  import com.nuvio.app.features.home.PosterShape
- 
-@@ -26,6 +27,9 @@ fun HomePosterCard(
+@@ -28,6 +29,9 @@ fun HomePosterCard(
      val effectiveLandscapePoster = if (posterCardStyle.alwaysShowLandscapeClearlogo) null else item.landscapePoster
      val images = item.homePosterImages(posterCardStyle, useLandscapeBackdropMode)
  
@@ -633,7 +633,7 @@ index df86bf7b..dc334ebe 100644
      NuvioPosterCard(
          title = item.name,
          imageUrl = images.imageUrl,
-@@ -33,12 +37,16 @@ fun HomePosterCard(
+@@ -35,13 +39,17 @@ fun HomePosterCard(
          fallbackImageUrl = images.fallbackImageUrl,
          shape = images.shape,
          detailLine = if (isLandscapeMode || posterCardStyle.hideLabelsEnabled) null else item.releaseInfo?.let { formatReleaseDateForDisplay(it) },
@@ -647,6 +647,7 @@ index df86bf7b..dc334ebe 100644
 +        bottomLeftLogoUrl = logoOnArt,
 +        bottomLeftText = nameOnArt,
          isWatched = isWatched,
+         isInLibrary = isInLibrary ?: LocalLibraryMembershipLookup.current.contains(item.id, item.type),
          onClick = onClick,
          onLongClick = onLongClick,
 +        overlay = { ForkCardBadgeOverlay(item = item, landscape = isLandscapeMode) },
@@ -655,7 +656,7 @@ index df86bf7b..dc334ebe 100644
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/RemainingEpisodes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/RemainingEpisodes.kt
 new file mode 100644
-index 00000000..26dcc168
+index 000000000..26dcc1682
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/RemainingEpisodes.kt
 @@ -0,0 +1,136 @@
@@ -797,7 +798,7 @@ index 00000000..26dcc168
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/Top10Rank.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/Top10Rank.kt
 new file mode 100644
-index 00000000..03843544
+index 000000000..038435445
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/Top10Rank.kt
 @@ -0,0 +1,62 @@
