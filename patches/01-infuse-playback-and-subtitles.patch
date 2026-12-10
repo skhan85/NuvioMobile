@@ -804,10 +804,10 @@ index 7cdd2e3e2..1ac569aa4 100644
                      settings.streamAutoPlayMode == StreamAutoPlayMode.MANUAL) {
                      SettingsGroupDivider(isTablet = isTablet)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamCard.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamCard.kt
-index 36b36e493..c94b4cdca 100644
+index a14870d46..7198f7b00 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamCard.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamCard.kt
-@@ -141,6 +141,12 @@ internal fun StreamCard(
+@@ -147,6 +147,12 @@ internal fun StreamCard(
                  stream = stream,
                  appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
              ) {

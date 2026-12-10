@@ -139,7 +139,7 @@ index 043aa3d11..b67e1e3e4 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index 7586e324b..3155f5b4e 100644
+index 765be2410..b9f48e3fc 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -216,7 +216,7 @@ index 7586e324b..3155f5b4e 100644
              return when (
                  val intentResult = ExternalPlayerPlatform.buildIntent(
                      request = enrichedRequest,
-@@ -1714,6 +1736,40 @@ internal fun MainAppContent(
+@@ -1715,6 +1737,40 @@ internal fun MainAppContent(
                              AppTabActions(
                                  onCatalogClick = onCatalogClick,
                                  onPosterClick = navController::openPreview,
@@ -257,7 +257,7 @@ index 7586e324b..3155f5b4e 100644
                                  onPosterLongClick = { meta ->
                                      openPosterActions(PosterActionTarget(preview = meta))
                                  },
-@@ -2148,6 +2204,11 @@ internal fun MainAppContent(
+@@ -2149,6 +2205,11 @@ internal fun MainAppContent(
                          item = preview,
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                      )
@@ -269,7 +269,7 @@ index 7586e324b..3155f5b4e 100644
                      val removesFromLibrary = isSaved &&
                          (posterActionTarget.libraryItem != null || !isRemoteLibrarySource)
                      NuvioPosterZoomActionOverlay(
-@@ -2164,11 +2225,16 @@ internal fun MainAppContent(
+@@ -2165,11 +2226,16 @@ internal fun MainAppContent(
                          anchor = selectedPosterAnchor,
                          actions = listOf(
                              PosterZoomOverlayAction(
@@ -291,7 +291,7 @@ index 7586e324b..3155f5b4e 100644
                                  },
                                  isDestructive = removesFromLibrary,
                                  exitAnimation = if (removesFromLibrary && !isRemoteLibrarySource) {
-@@ -2536,6 +2602,45 @@ internal fun MainAppContent(
+@@ -2537,6 +2603,45 @@ internal fun MainAppContent(
                      .zIndex(15f),
              )
  
