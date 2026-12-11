@@ -15,6 +15,8 @@ the build always starts from Enhanced's current code.
   commit being built. It settles simple clashes on its own; a real conflict exits with code 2.
   Settled spots are written to the commit message and the release notes.
   Tests: `python3 scripts/test_rebase_patches.py`.
+- `scripts/rebase_patches.py` and `scripts/test_rebase_patches.py` are kept byte-identical with
+  skhan85/NuvioTV: change both repos together. The test warns (never fails) when the copies drift.
 - `branding/rebrand.py ios <source>` renames the app to KhanFliX and installs the artwork.
   Bundle ID, storage keys and backend URLs stay as upstream has them.
   Tests: `python3 branding/test_rebrand.py`.

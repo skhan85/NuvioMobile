@@ -187,5 +187,38 @@ class RebasePatchesTests(unittest.TestCase):
             self.assertIn(".overlay { EmptyView() }", merged_text)
 
 
+# Fork: rebase_patches.py and this test file are kept byte-identical in skhan85/NuvioMobile and
+# skhan85/NuvioTV. This check compares the two copies and warns (it never fails a build) when they
+# drift, so a fix made in one repo is not forgotten in the other. The GitHub Actions log shows the
+# warning as an annotation on the run.
+SIBLING_COPIES = {
+    # this repo is recognised by its patch folder; the value is the other repo's copy
+    "bob-patches": "https://raw.githubusercontent.com/skhan85/NuvioMobile/cmp-rewrite/scripts/",
+    "patches": "https://raw.githubusercontent.com/skhan85/NuvioTV/main/scripts/",
+}
+
+
+class SiblingCopyTests(unittest.TestCase):
+    def test_matches_other_fork_copy(self) -> None:
+        import urllib.request
+
+        if os.environ.get("REBASE_SKIP_SIBLING_CHECK") == "1":
+            self.skipTest("sibling check turned off")
+        root = Path(__file__).resolve().parent.parent
+        key = "bob-patches" if (root / "bob-patches").is_dir() else "patches"
+        drift = []
+        for name in ("rebase_patches.py", "test_rebase_patches.py"):
+            try:
+                with urllib.request.urlopen(SIBLING_COPIES[key] + name, timeout=10) as r:
+                    other = r.read()
+            except Exception as exc:  # offline, rate-limited, renamed: never fail the build for it
+                self.skipTest(f"could not read the other fork's {name}: {exc}")
+            if other != (root / "scripts" / name).read_bytes():
+                drift.append(name)
+        if drift:
+            print(f"::warning::Not the same as the other fork's copy ({SIBLING_COPIES[key]}): "
+                  f"{', '.join(drift)}. Copy the newer version across so both forks get the fix.")
+
+
 if __name__ == "__main__":
     unittest.main()
