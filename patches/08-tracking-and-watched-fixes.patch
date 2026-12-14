@@ -87,12 +87,12 @@ index 000000000..467941219
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt
-index a920256b4..13909fba6 100644
+index 3247f2bec..a82ac8db3 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watching/application/WatchingActions.kt
-@@ -143,16 +143,15 @@ object WatchingActions {
+@@ -144,16 +144,15 @@ object WatchingActions {
      ) {
-         if (!meta.type.isSeriesLikeType()) return
+         if (!meta.type.isEpisodicType()) return
  
 +        // Looked up once here instead of once per episode below: progressForVideo() re-scans
 +        // every progress entry across all shows on every call, which made unmarking a whole

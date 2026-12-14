@@ -105,7 +105,7 @@ index 88f5ddddb..8c6327a1d 100644
      }
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
-index 043aa3d11..b67e1e3e4 100644
+index 5205b3520..7308c2712 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
 @@ -147,6 +147,10 @@ internal data class AppTabRequests(
@@ -119,7 +119,7 @@ index 043aa3d11..b67e1e3e4 100644
      val onPosterLongClick: ((MetaPreview) -> Unit)? = null,
      val onLibraryPosterClick: ((LibraryItem) -> Unit)? = null,
      val onLibraryCalendarEpisodeClick: ((LibraryItem, Int?, Int?) -> Unit)? = null,
-@@ -198,6 +202,10 @@ internal fun AppTabHost(
+@@ -199,6 +203,10 @@ internal fun AppTabHost(
          when (tab) {
              AppScreenTab.Home -> {
                  key(state.homeContentGeneration) {
@@ -130,8 +130,8 @@ index 043aa3d11..b67e1e3e4 100644
                      val homeDynamicBackground by ThemeSettingsRepository.dynamicArtworkBackgroundEnabled.collectAsStateWithLifecycle()
                      OpaqueAppSurfaces(enabled = homeDynamicBackground) {
                          HomeScreen(
-@@ -214,6 +222,7 @@ internal fun AppTabHost(
-                             onFirstCatalogRendered = actions.onInitialHomeContentRendered,
+@@ -215,6 +223,7 @@ internal fun AppTabHost(
+                             onInitialContentRendered = actions.onInitialHomeContentRendered,
                          )
                      }
 +                    }
@@ -139,7 +139,7 @@ index 043aa3d11..b67e1e3e4 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index 765be2410..b9f48e3fc 100644
+index 98c07b103..56d59bf4f 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -170,7 +170,7 @@ index 765be2410..b9f48e3fc 100644
  import com.nuvio.app.features.player.recordExternalPlaybackProgress
  import com.nuvio.app.features.player.ExternalPlayerPlatform
  import com.nuvio.app.features.player.PlayerLaunch
-@@ -853,6 +860,8 @@ internal fun MainAppContent(
+@@ -855,6 +862,8 @@ internal fun MainAppContent(
              val fallbackSession = lastExternalPlayerLaunch?.externalPlaybackSession()
              coroutineScope.launch {
                  recordExternalPlaybackProgress(result, fallbackSession)
@@ -179,7 +179,7 @@ index 765be2410..b9f48e3fc 100644
                  result.callbackId?.let(infusePlaybackCallbacks::consume)
              }
          }
-@@ -971,7 +980,12 @@ internal fun MainAppContent(
+@@ -973,7 +982,12 @@ internal fun MainAppContent(
              }
  
              val baseRequest = launch.toExternalPlayerPlaybackRequest()
@@ -192,7 +192,7 @@ index 765be2410..b9f48e3fc 100644
                  !playerSettingsUiState.preferredSubtitleLanguage.equals(SubtitleLanguageOption.NONE, ignoreCase = true)
              val shouldSendSkipSegments = playerSettingsUiState.externalPlayerSendSkipSegments
              if (shouldForwardSubtitles) {
-@@ -984,14 +998,22 @@ internal fun MainAppContent(
+@@ -986,14 +1000,22 @@ internal fun MainAppContent(
                  type = launch.contentType ?: launch.parentMetaType,
                  videoId = launch.videoId ?: launch.parentMetaId,
                  contentId = launch.parentMetaId,
@@ -216,7 +216,7 @@ index 765be2410..b9f48e3fc 100644
              return when (
                  val intentResult = ExternalPlayerPlatform.buildIntent(
                      request = enrichedRequest,
-@@ -1715,6 +1737,40 @@ internal fun MainAppContent(
+@@ -1711,6 +1733,40 @@ internal fun MainAppContent(
                              AppTabActions(
                                  onCatalogClick = onCatalogClick,
                                  onPosterClick = navController::openPreview,
@@ -257,7 +257,7 @@ index 765be2410..b9f48e3fc 100644
                                  onPosterLongClick = { meta ->
                                      openPosterActions(PosterActionTarget(preview = meta))
                                  },
-@@ -2149,6 +2205,11 @@ internal fun MainAppContent(
+@@ -2152,6 +2208,11 @@ internal fun MainAppContent(
                          item = preview,
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                      )
@@ -269,7 +269,7 @@ index 765be2410..b9f48e3fc 100644
                      val removesFromLibrary = isSaved &&
                          (posterActionTarget.libraryItem != null || !isRemoteLibrarySource)
                      NuvioPosterZoomActionOverlay(
-@@ -2165,11 +2226,16 @@ internal fun MainAppContent(
+@@ -2169,11 +2230,16 @@ internal fun MainAppContent(
                          anchor = selectedPosterAnchor,
                          actions = listOf(
                              PosterZoomOverlayAction(
@@ -291,7 +291,7 @@ index 765be2410..b9f48e3fc 100644
                                  },
                                  isDestructive = removesFromLibrary,
                                  exitAnimation = if (removesFromLibrary && !isRemoteLibrarySource) {
-@@ -2537,6 +2603,45 @@ internal fun MainAppContent(
+@@ -2529,6 +2595,45 @@ internal fun MainAppContent(
                      .zIndex(15f),
              )
  

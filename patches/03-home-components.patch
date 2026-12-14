@@ -220,7 +220,7 @@ index c0406a9ef..526cd0dc1 100644
                  text = folder.title,
                  style = MaterialTheme.typography.bodyMedium,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
-index 87189133a..cfa98d1ea 100644
+index b6584fb27..a77e7fd20 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 @@ -3,6 +3,11 @@ package com.nuvio.app.features.home.components

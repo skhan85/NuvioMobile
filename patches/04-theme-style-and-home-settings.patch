@@ -471,7 +471,7 @@ index 000000000..cca311c67
 +    return ForkHomeSettings.styleFor(com.nuvio.app.features.profiles.ProfileRepository.state.value.activeProfile?.profileIndex ?: 1)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
-index f4c810bc3..87219a5cd 100644
+index a46f2683a..a22bb909e 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 @@ -46,6 +46,10 @@ import com.nuvio.app.features.home.HomeCatalogSettingsItem
@@ -493,9 +493,9 @@ index f4c810bc3..87219a5cd 100644
  import org.jetbrains.compose.resources.stringResource
  import sh.calvin.reorderable.ReorderableCollectionItemScope
  import sh.calvin.reorderable.ReorderableItem
-@@ -225,6 +228,145 @@ internal fun LazyListScope.homescreenSettingsContent(
-             }
-         }
+@@ -230,6 +233,145 @@ internal fun LazyListScope.catalogsSettingsContent(
+             selectedHeroSourceCount = items.count { it.heroSourceEnabled },
+         )
      }
 +    // Fork: the fork's Home switches, in their own section above the rows.
 +    item(key = "fork_home_switches") {

@@ -9,7 +9,7 @@ index 000000000..f2ccd0c75
 +/** Android players follow redirects themselves. */
 +internal actual suspend fun resolveExternalStreamUrl(url: String): String = url
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
-index ee70ec515..6fc688651 100644
+index 0a812f7d5..f5626ae36 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
 @@ -7,6 +7,8 @@ import com.nuvio.app.features.collection.CollectionEditorPage
@@ -21,7 +21,7 @@ index ee70ec515..6fc688651 100644
  import com.nuvio.app.features.home.MetaPreview
  import com.nuvio.app.features.library.LibraryItem
  import com.nuvio.app.features.player.ExternalPlayerPlaybackRequest
-@@ -90,21 +92,61 @@ internal data class PosterActionTarget(
+@@ -91,21 +93,61 @@ internal data class PosterActionTarget(
      val libraryListKey: String? = null,
  )
  

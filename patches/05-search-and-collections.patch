@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt
-index 15ccaef7b..3d00e248a 100644
+index 26cda7afe..8fede63d9 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt
 @@ -1,5 +1,6 @@
@@ -9,7 +9,7 @@ index 15ccaef7b..3d00e248a 100644
  import androidx.compose.foundation.background
  import androidx.compose.foundation.layout.BoxWithConstraints
  import androidx.compose.foundation.layout.Arrangement
-@@ -275,6 +276,7 @@ private fun TabbedGridContent(
+@@ -280,6 +281,7 @@ private fun TabbedGridContent(
  
          Spacer(modifier = Modifier.height(8.dp))
  
@@ -17,7 +17,7 @@ index 15ccaef7b..3d00e248a 100644
          val selectedTab = uiState.tabs.getOrNull(uiState.selectedTabIndex)
          if (selectedTab == null) return
  
-@@ -299,7 +301,7 @@ private fun TabbedGridContent(
+@@ -304,7 +306,7 @@ private fun TabbedGridContent(
                          verticalArrangement = Arrangement.spacedBy(14.dp),
                      ) {
                          items(
@@ -26,9 +26,9 @@ index 15ccaef7b..3d00e248a 100644
                              key = { item -> item.lazyKey },
                          ) { keyedItem ->
                              val item = keyedItem.value
-@@ -338,7 +340,8 @@ private fun RowsContent(
-     onCatalogClick: (HomeCatalogSection) -> Unit,
+@@ -345,7 +347,8 @@ private fun RowsContent(
      onPosterClick: (MetaPreview) -> Unit,
+     onPosterLongClick: ((MetaPreview) -> Unit)?,
  ) {
 -    val sections = FolderDetailRepository.getCatalogSectionsForRows()
 +    val forkKidsFilter = com.nuvio.app.features.home.rememberForkKidsFilter() // Fork: kids rating limit

@@ -1540,7 +1540,7 @@ index af3fa59f1..67df0c1bf 100644
          val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
          preloadedSnapshot = HomeSnapshotStore.load(profileKey)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index 27643f979..150f218ed 100644
+index 07fc5b956..91a988f68 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 @@ -1,12 +1,18 @@
@@ -1636,7 +1636,7 @@ index 27643f979..150f218ed 100644
      val (continueWatchingItems, upcomingItems) = remember(
          shuffledContinueWatchingItems,
          continueWatchingPreferences.sortMode,
-@@ -953,9 +1019,12 @@ fun HomeScreen(
+@@ -946,9 +1012,12 @@ fun HomeScreen(
      val collectionsMap = remember(visibleCollections) {
          visibleCollections.associateBy { "collection_${it.id}" }
      }
@@ -1651,7 +1651,7 @@ index 27643f979..150f218ed 100644
      val enabledHomeItems = remember(homeSettingsUiState.items) {
          homeSettingsUiState.items.filter { it.enabled }
      }
-@@ -1051,9 +1120,16 @@ fun HomeScreen(
+@@ -1053,9 +1122,16 @@ fun HomeScreen(
              { url -> activeHeroArtworkUrl = url }
          }
  
@@ -1670,7 +1670,7 @@ index 27643f979..150f218ed 100644
                  horizontalPadding = 0.dp,
                  topPadding = if (showHeroSlot) 0.dp else null,
                  listState = homeListState,
-@@ -1108,6 +1184,22 @@ fun HomeScreen(
+@@ -1110,6 +1186,22 @@ fun HomeScreen(
                      }
                  }
  
@@ -1693,7 +1693,7 @@ index 27643f979..150f218ed 100644
                  when {
                      isInitialHomeContentLoading -> {
                          homeContinueWatchingSections(
-@@ -1236,6 +1328,49 @@ fun HomeScreen(
+@@ -1238,6 +1330,49 @@ fun HomeScreen(
                          disintegrationRequest = continueWatchingDisintegrationRequest,
                          )
  
@@ -1743,7 +1743,7 @@ index 27643f979..150f218ed 100644
                          keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                              val settingsItem = keyedSettingsItem.value
                              if (settingsItem.isCollection) {
-@@ -1277,6 +1412,9 @@ fun HomeScreen(
+@@ -1279,6 +1414,9 @@ fun HomeScreen(
                      }
                  }
              }
@@ -1753,7 +1753,7 @@ index 27643f979..150f218ed 100644
          }
      }
  }
-@@ -1744,6 +1882,19 @@ internal fun buildHomeContinueWatchingItems(
+@@ -1746,6 +1884,19 @@ internal fun buildHomeContinueWatchingItems(
              val key = candidate.item.parentMetaId.ifBlank { candidate.item.videoId }
              seen.add(key)
          }
