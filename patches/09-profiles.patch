@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt
-index dcb372561..3112ea811 100644
+index fdabe6821..93a15b59b 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt
 @@ -1,5 +1,6 @@
@@ -9,7 +9,7 @@ index dcb372561..3112ea811 100644
  import androidx.compose.animation.core.Animatable
  import androidx.compose.animation.core.FastOutSlowInEasing
  import androidx.compose.animation.core.tween
-@@ -262,8 +263,27 @@ fun ProfileSelectionScreen(
+@@ -256,8 +257,27 @@ fun ProfileSelectionScreen(
                      },
                  )
  
@@ -37,7 +37,7 @@ index dcb372561..3112ea811 100644
                  val profiles = profileState.profiles
                  val items = profiles.size + if (isEditMode && profiles.size < MAX_PROFILES) 1 else 0
  
-@@ -284,6 +304,8 @@ fun ProfileSelectionScreen(
+@@ -278,6 +298,8 @@ fun ProfileSelectionScreen(
                                      ProfileAvatarCard(
                                          profile = profile,
                                          isEditMode = isEditMode,
@@ -46,7 +46,7 @@ index dcb372561..3112ea811 100644
                                          animDelay = currentIndex * 80,
                                          enabled = interactionEnabled,
                                          onClick = { tapCenter ->
-@@ -320,6 +342,8 @@ fun ProfileSelectionScreen(
+@@ -314,6 +336,8 @@ fun ProfileSelectionScreen(
                                              ProfileAvatarCard(
                                                  profile = profile,
                                                  isEditMode = isEditMode,
@@ -55,7 +55,7 @@ index dcb372561..3112ea811 100644
                                                  animDelay = currentIndex * 80,
                                                  enabled = interactionEnabled,
                                                  onClick = { tapCenter ->
-@@ -429,6 +453,8 @@ fun ProfileSelectionScreen(
+@@ -423,6 +447,8 @@ fun ProfileSelectionScreen(
  private fun ProfileAvatarCard(
      profile: NuvioProfile,
      isEditMode: Boolean,
@@ -64,7 +64,7 @@ index dcb372561..3112ea811 100644
      animDelay: Int,
      enabled: Boolean,
      onClick: (Offset) -> Unit,
-@@ -525,8 +551,12 @@ private fun ProfileAvatarCard(
+@@ -519,8 +545,12 @@ private fun ProfileAvatarCard(
                          },
                      )
                      .then(
@@ -79,7 +79,7 @@ index dcb372561..3112ea811 100644
                      ),
                  contentAlignment = Alignment.Center,
              ) {
-@@ -607,6 +637,39 @@ private fun ProfileAvatarCard(
+@@ -601,6 +631,39 @@ private fun ProfileAvatarCard(
              maxLines = 1,
              overflow = TextOverflow.Ellipsis,
          )
