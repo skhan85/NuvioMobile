@@ -114,11 +114,11 @@ index 4f0e2ff06..db4a2a59b 100644
          modifier = modifier.fillMaxWidth(),
      ) {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
-index 664b15ac0..61c800ee4 100644
+index 926a21869..6434121dd 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt
-@@ -200,11 +200,13 @@ fun NuvioTheme(
-     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
+@@ -238,11 +238,13 @@ private fun NuvioThemeContent(
+     customThemeColors: CustomThemeColors,
      content: @Composable () -> Unit,
  ) {
 -    val palette = remember(appTheme, customThemeColors) {
