@@ -6,6 +6,9 @@ name: Retry Runner Allocation Timeout
 # and the app needs Xcode 27, so a regular Mac is no fallback. Keep retrying about every half
 # hour (15 min waiting here + GitHub's 15 min queue) for up to 8 hours after the run started.
 # Spaced out on purpose: GitHub once disabled Actions on this fork for running too often.
+# The mac-watchdog job in infuse-fork-release.yml cancels a run whose build no Mac takes within
+# 12 minutes, so these retries end as cancelled runs (no failure email) and only the last one,
+# which the watchdog leaves to GitHub, fails and emails. Keep its limits in step with these.
 
 on:
   workflow_run:
@@ -19,7 +22,7 @@ permissions:
 jobs:
   auto-retry:
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt <= 20
+    if: (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled') && github.event.workflow_run.run_attempt <= 20
     steps:
       - name: Check for runner allocation timeout and retry
         env:
@@ -32,10 +35,16 @@ jobs:
           set -uo pipefail
           max_hours=8
           age_hours=$(( ( $(date -u +%s) - $(date -u -d "${RUN_CREATED}" +%s) ) / 3600 ))
-          job_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" --jq '.jobs[] | select(.name == "Build unsigned iOS IPA" and .conclusion == "cancelled") | .id' 2>/dev/null | head -1 || true)"
-          if [[ -n "${job_id}" ]]; then
-            msg="$(gh api "repos/${GITHUB_REPOSITORY}/check-runs/${job_id}/annotations" --jq '.[].message' 2>/dev/null || true)"
-            if echo "${msg}" | grep -qi "not acquired by Runner"; then
+          # The build job carries GitHub's "not acquired" message when GitHub dropped it; the
+          # mac-watchdog job carries "No GitHub Mac took this build" when it cancelled the run.
+          # Any other cancel (a person, a newer run) carries neither and is not retried.
+          job_ids="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" --jq '.jobs[] | select((.name == "Build unsigned iOS IPA" and .conclusion == "cancelled") or .name == "Wait for a Mac") | .id' 2>/dev/null || true)"
+          msg=""
+          for job_id in ${job_ids}; do
+            msg+="$(gh api "repos/${GITHUB_REPOSITORY}/check-runs/${job_id}/annotations" --jq '.[].message' 2>/dev/null || true)"$'\n'
+          done
+          if [[ -n "${job_ids}" ]]; then
+            if echo "${msg}" | grep -qiE "not acquired by Runner|No GitHub Mac took this build"; then
               if (( age_hours >= max_hours )); then
                 echo "::warning::No hosted Mac for ${age_hours}h over ${ATTEMPT} attempts; giving up on run ${RUN_ID}. The next check starts a new run."
                 exit 0
