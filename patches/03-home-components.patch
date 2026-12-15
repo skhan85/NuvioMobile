@@ -486,7 +486,7 @@ index b6584fb27..a77e7fd20 100644
  private fun ArtworkPanel(
      imageUrl: String?,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
-index 340dcceef..56f8f61a1 100644
+index b9c42f8f6..a88a45312 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 @@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
@@ -497,7 +497,7 @@ index 340dcceef..56f8f61a1 100644
  import androidx.lifecycle.compose.collectAsStateWithLifecycle
  import coil3.SingletonImageLoader
  import coil3.compose.AsyncImage
-@@ -700,8 +701,15 @@ private fun HeroPageIndicator(
+@@ -708,8 +709,15 @@ private fun HeroPageIndicator(
      pagerState: PagerState,
      coroutineScope: CoroutineScope,
  ) {
@@ -514,7 +514,7 @@ index 340dcceef..56f8f61a1 100644
          verticalAlignment = Alignment.CenterVertically,
      ) {
          repeat(itemCount) { index ->
-@@ -715,13 +723,14 @@ private fun HeroPageIndicator(
+@@ -723,13 +731,14 @@ private fun HeroPageIndicator(
                              )
                          }
                      }
@@ -533,7 +533,7 @@ index 340dcceef..56f8f61a1 100644
              )
          }
      }
-@@ -829,6 +838,30 @@ private fun HeroContentBlock(
+@@ -837,6 +846,30 @@ private fun HeroContentBlock(
              .animateContentSize(),
          horizontalAlignment = if (layout.isTablet) Alignment.Start else Alignment.CenterHorizontally,
      ) {
@@ -564,7 +564,7 @@ index 340dcceef..56f8f61a1 100644
          if (logoUrl != null && !logoLoadError) {
              AsyncImage(
                  model = logoUrl,
-@@ -899,6 +932,46 @@ private fun HeroContentBlock(
+@@ -907,6 +940,46 @@ private fun HeroContentBlock(
              showMdbListRatings = showMdbListRatings,
          )
  
