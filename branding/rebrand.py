@@ -426,6 +426,84 @@ def rebrand_mobile_kotlin_copy(root: Path):
         replace_all_if_present(kt_root / rel, replacements)
 
 
+# Enhanced (f0e92afc, Dec 2026) plays Nuvio's Lottie launch animation on cold start: the Nuvio
+# symbol forms and the letters N-U-V-I-O are drawn in, before KhanFliX's own start-up screen.
+# Two layers keep it out, both at build time so upstream syncs can't bring it back:
+# 1. AppGate's switch for the animation is turned off, so the start-up screen is the fork's own
+#    KhanFliX intro (AppIntroContent), as before.
+# 2. Should the animation still run (upstream reworks the switch), it shows no Nuvio art: the
+#    animation files become stubs it can't play, and its fallback picture is the KhanFliX mark.
+MOBILE_LAUNCH_INTRO_SWITCH = re.compile(r"val playLaunchIntro = remember \{ !introHoldElapsed \}")
+MOBILE_LAUNCH_INTRO_OFF = (
+    "val playLaunchIntro = remember { false } "
+    "// Fork: KhanFliX keeps its own start-up screen, not Nuvio's animated splash"
+)
+MOBILE_SPLASH_STUB = '{"khanflix": "The Nuvio launch animation is removed at build time; KhanFliX shows its own start-up screen."}\n'
+
+
+def rebrand_mobile_launch_animation(root: Path):
+    app_kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app"
+    gate = app_kt / "AppGate.kt"
+    if gate.is_file():
+        s = gate.read_text(encoding="utf-8")
+        if MOBILE_LAUNCH_INTRO_OFF not in s:
+            s2, n = MOBILE_LAUNCH_INTRO_SWITCH.subn(MOBILE_LAUNCH_INTRO_OFF, s, count=1)
+            if n:
+                gate.write_text(s2, encoding="utf-8")
+                note(gate, 1)
+            elif "LaunchAnimation" in s or "playLaunchIntro" in s:
+                print("::warning::rebrand: AppGate's launch-animation switch moved; the animation is "
+                      "only neutralised by its stub files now. Update rebrand_mobile_launch_animation.")
+    files = root / "composeApp/src/commonMain/composeResources/files"
+    for anim in sorted(files.glob("splash*.json")):
+        if anim.read_text(encoding="utf-8") != MOBILE_SPLASH_STUB:
+            anim.write_text(MOBILE_SPLASH_STUB, encoding="utf-8")
+            note(anim, 1)
+    install_art(
+        root,
+        {"ios-launch-symbol.png": ["composeApp/src/commonMain/composeResources/drawable/launch_symbol.png"]},
+        optional={"composeApp/src/commonMain/composeResources/drawable/launch_symbol.png"},
+    )
+
+
+# Upstream (a44d11fc, Dec 2026) gave the iOS launch screen, which shows before the app's first
+# frame, Nuvio's symbol (UILaunchScreen > UIImageName LaunchSymbol, an SVG in the asset catalog).
+# The imageset is rewritten to hold the KhanFliX mark at the same 220 pt, on the KhanFliX
+# launch background.
+MOBILE_LAUNCH_SYMBOL_IMAGESET = "iosApp/iosApp/Assets.xcassets/LaunchSymbol.imageset"
+MOBILE_LAUNCH_SYMBOL_CONTENTS = json.dumps(
+    {
+        "images": [
+            {"idiom": "universal", "scale": "1x"},
+            {"filename": "launch-symbol@2x.png", "idiom": "universal", "scale": "2x"},
+            {"filename": "launch-symbol@3x.png", "idiom": "universal", "scale": "3x"},
+        ],
+        "info": {"author": "xcode", "version": 1},
+    },
+    indent=2,
+) + "\n"
+
+
+def rebrand_mobile_launch_screen(root: Path):
+    imageset = root / MOBILE_LAUNCH_SYMBOL_IMAGESET
+    if not imageset.is_dir():
+        return
+    for scale in (2, 3):
+        source = ASSETS / f"ios-launch-screen-symbol@{scale}x.png"
+        target = imageset / f"launch-symbol@{scale}x.png"
+        if not target.is_file() or target.read_bytes() != source.read_bytes():
+            shutil.copyfile(source, target)
+            note(target, 1)
+    for old in imageset.iterdir():
+        if old.name not in ("Contents.json", "launch-symbol@2x.png", "launch-symbol@3x.png"):
+            old.unlink()
+            note(old, 1)
+    contents = imageset / "Contents.json"
+    if not contents.is_file() or contents.read_text(encoding="utf-8") != MOBILE_LAUNCH_SYMBOL_CONTENTS:
+        contents.write_text(MOBILE_LAUNCH_SYMBOL_CONTENTS, encoding="utf-8")
+        note(contents, 1)
+
+
 def ios(root: Path):
     drawables = "composeApp/src/commonMain/composeResources/drawable"
     install_art(root, {
@@ -483,6 +561,8 @@ def ios(root: Path):
         rebrand_strings_xml(xml)
     rebrand_mobile_theme(root)
     rebrand_mobile_kotlin_copy(root)
+    rebrand_mobile_launch_animation(root)
+    rebrand_mobile_launch_screen(root)
 
 
 def tvos(root: Path):

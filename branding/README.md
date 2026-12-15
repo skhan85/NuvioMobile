@@ -23,3 +23,16 @@ that file as `khanflix-icon-1024.png`, with the path to Inter in it adjusted).
 
 `assets/ios-wordmark.png` is the Apple TV launch-screen logo (triangle-K and "KHANFLIX") cropped
 and fitted to the size of upstream's 1085×344 wordmark images.
+
+## Launch animation
+
+Since Dec 2026 Enhanced plays Nuvio's Lottie launch animation (the Nuvio symbol, then the
+letters N-U-V-I-O) on cold start, before KhanFliX's own start-up screen. `rebrand.py` turns that
+animation's switch in `AppGate.kt` off, so the app opens on the KhanFliX intro as before. As a
+second guard it swaps the animation files (`files/splash*.json`) for stubs the app can't play and
+replaces its fallback picture (`drawable/launch_symbol.png`) with the KhanFliX mark
+(`assets/ios-launch-symbol.png`, the same triangle-K as the Apple TV `logo-mark.png`).
+
+The iOS launch screen itself (shown before the app's first frame) has used Nuvio's symbol since
+Dec 2026 (`Assets.xcassets/LaunchSymbol.imageset`). `rebrand.py` replaces that imageset's SVG with
+the KhanFliX mark at the same 220 pt (`assets/ios-launch-screen-symbol@2x.png` and `@3x.png`).
