@@ -32,3 +32,7 @@ animation's switch in `AppGate.kt` off, so the app opens on the KhanFliX intro a
 second guard it swaps the animation files (`files/splash*.json`) for stubs the app can't play and
 replaces its fallback picture (`drawable/launch_symbol.png`) with the KhanFliX mark
 (`assets/ios-launch-symbol.png`, the same triangle-K as the Apple TV `logo-mark.png`).
+
+The iOS launch screen itself (shown before the app's first frame) has used Nuvio's symbol since
+Dec 2026 (`Assets.xcassets/LaunchSymbol.imageset`). `rebrand.py` replaces that imageset's SVG with
+the KhanFliX mark at the same 220 pt (`assets/ios-launch-screen-symbol@2x.png` and `@3x.png`).

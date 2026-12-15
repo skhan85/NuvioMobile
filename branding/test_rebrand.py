@@ -229,5 +229,29 @@ struct Demo {
             # An older upstream without the animation is left alone.
             rebrand.rebrand_mobile_launch_animation(root / "missing")
 
+    def test_mobile_ios_launch_screen_symbol_is_the_khanflix_mark(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            imageset = root / rebrand.MOBILE_LAUNCH_SYMBOL_IMAGESET
+            imageset.mkdir(parents=True)
+            (imageset / "LaunchSymbol.svg").write_text("<svg/>", encoding="utf-8")
+            (imageset / "Contents.json").write_text(
+                '{"images":[{"filename":"LaunchSymbol.svg","idiom":"universal"}]}', encoding="utf-8"
+            )
+            rebrand.changed.clear()
+            rebrand.rebrand_mobile_launch_screen(root)
+            rebrand.rebrand_mobile_launch_screen(root)
+            self.assertEqual(
+                sorted(f.name for f in imageset.iterdir()),
+                ["Contents.json", "launch-symbol@2x.png", "launch-symbol@3x.png"],
+            )
+            self.assertEqual(png_size(imageset / "launch-symbol@2x.png"), (440, 440))
+            self.assertEqual(png_size(imageset / "launch-symbol@3x.png"), (660, 660))
+            names = [i.get("filename") for i in json.loads((imageset / "Contents.json").read_text())["images"]]
+            self.assertNotIn("LaunchSymbol.svg", names)
+            self.assertEqual(rebrand.changed[str(imageset / "Contents.json")], 1)
+            # An upstream without the imageset is left alone.
+            rebrand.rebrand_mobile_launch_screen(root / "missing")
+
 if __name__ == "__main__":
     unittest.main()

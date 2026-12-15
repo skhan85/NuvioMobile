@@ -466,6 +466,44 @@ def rebrand_mobile_launch_animation(root: Path):
     )
 
 
+# Upstream (a44d11fc, Dec 2026) gave the iOS launch screen, which shows before the app's first
+# frame, Nuvio's symbol (UILaunchScreen > UIImageName LaunchSymbol, an SVG in the asset catalog).
+# The imageset is rewritten to hold the KhanFliX mark at the same 220 pt, on the KhanFliX
+# launch background.
+MOBILE_LAUNCH_SYMBOL_IMAGESET = "iosApp/iosApp/Assets.xcassets/LaunchSymbol.imageset"
+MOBILE_LAUNCH_SYMBOL_CONTENTS = json.dumps(
+    {
+        "images": [
+            {"idiom": "universal", "scale": "1x"},
+            {"filename": "launch-symbol@2x.png", "idiom": "universal", "scale": "2x"},
+            {"filename": "launch-symbol@3x.png", "idiom": "universal", "scale": "3x"},
+        ],
+        "info": {"author": "xcode", "version": 1},
+    },
+    indent=2,
+) + "\n"
+
+
+def rebrand_mobile_launch_screen(root: Path):
+    imageset = root / MOBILE_LAUNCH_SYMBOL_IMAGESET
+    if not imageset.is_dir():
+        return
+    for scale in (2, 3):
+        source = ASSETS / f"ios-launch-screen-symbol@{scale}x.png"
+        target = imageset / f"launch-symbol@{scale}x.png"
+        if not target.is_file() or target.read_bytes() != source.read_bytes():
+            shutil.copyfile(source, target)
+            note(target, 1)
+    for old in imageset.iterdir():
+        if old.name not in ("Contents.json", "launch-symbol@2x.png", "launch-symbol@3x.png"):
+            old.unlink()
+            note(old, 1)
+    contents = imageset / "Contents.json"
+    if not contents.is_file() or contents.read_text(encoding="utf-8") != MOBILE_LAUNCH_SYMBOL_CONTENTS:
+        contents.write_text(MOBILE_LAUNCH_SYMBOL_CONTENTS, encoding="utf-8")
+        note(contents, 1)
+
+
 def ios(root: Path):
     drawables = "composeApp/src/commonMain/composeResources/drawable"
     install_art(root, {
@@ -524,6 +562,7 @@ def ios(root: Path):
     rebrand_mobile_theme(root)
     rebrand_mobile_kotlin_copy(root)
     rebrand_mobile_launch_animation(root)
+    rebrand_mobile_launch_screen(root)
 
 
 def tvos(root: Path):
