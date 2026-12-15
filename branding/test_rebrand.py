@@ -190,5 +190,44 @@ struct Demo {
             self.assertEqual(launch["colors"][0]["color"]["components"]["blue"], "0.1058823529411765")
 
 
+    def test_mobile_nuvio_launch_animation_is_switched_off_and_stubbed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            kt = root / "composeApp/src/commonMain/kotlin/com/nuvio/app"
+            kt.mkdir(parents=True)
+            gate = kt / "AppGate.kt"
+            gate.write_text(
+                "    var introHoldElapsed by rememberSaveable { mutableStateOf(false) }\n"
+                "    val playLaunchIntro = remember { !introHoldElapsed }\n",
+                encoding="utf-8",
+            )
+            files = root / "composeApp/src/commonMain/composeResources/files"
+            files.mkdir(parents=True)
+            for name in ("splash.json", "splash_copper.json"):
+                (files / name).write_text('{"v":"5.7.4","layers":[{"nm":"N"}]}', encoding="utf-8")
+            drawable = root / "composeApp/src/commonMain/composeResources/drawable"
+            drawable.mkdir(parents=True)
+            (drawable / "launch_symbol.png").write_bytes(b"nuvio")
+
+            rebrand.changed.clear()
+            rebrand.rebrand_mobile_launch_animation(root)
+            rebrand.rebrand_mobile_launch_animation(root)
+
+            out = gate.read_text(encoding="utf-8")
+            self.assertIn("val playLaunchIntro = remember { false }", out)
+            self.assertNotIn("!introHoldElapsed }", out)
+            self.assertEqual(out.count("Fork: KhanFliX keeps its own start-up screen"), 1)
+            for name in ("splash.json", "splash_copper.json"):
+                data = json.loads((files / name).read_text(encoding="utf-8"))
+                self.assertNotIn("layers", data)
+                self.assertNotIn("v", data)
+            self.assertEqual(
+                (drawable / "launch_symbol.png").read_bytes(),
+                (rebrand.ASSETS / "ios-launch-symbol.png").read_bytes(),
+            )
+            self.assertEqual(rebrand.changed[str(gate)], 1)
+            # An older upstream without the animation is left alone.
+            rebrand.rebrand_mobile_launch_animation(root / "missing")
+
 if __name__ == "__main__":
     unittest.main()
