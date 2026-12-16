@@ -128,10 +128,10 @@ index 000000000..cfa7b21b3
 +/** Fork: addon subtitles arrive out of sync in Infuse; it uses its own tracks instead. */
 +internal const val INFUSE_FORWARDS_ADDON_SUBTITLES = false
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
-index 611d4f8a4..ca415b2b2 100644
+index 057ae17a1..38692e6c5 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
-@@ -55,6 +55,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
+@@ -56,6 +56,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
  import androidx.compose.material3.MaterialTheme
  import androidx.compose.material3.Text
  import androidx.compose.runtime.Composable
@@ -147,7 +147,7 @@ index 611d4f8a4..ca415b2b2 100644
  import com.nuvio.app.features.details.components.CommentDetailSheet
  import com.nuvio.app.features.details.components.DetailAdditionalInfoSection
  import com.nuvio.app.features.details.components.DetailCastSection
-@@ -896,6 +898,29 @@ fun MetaDetailsScreen(
+@@ -890,6 +892,29 @@ fun MetaDetailsScreen(
                          }
                      }
                  }
@@ -177,7 +177,7 @@ index 611d4f8a4..ca415b2b2 100644
                  fun runPlayAction(
                      handler: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)?,
                      resumePositionMs: Long?,
-@@ -2533,6 +2558,7 @@ private fun ConfiguredMetaSections(
+@@ -2567,6 +2592,7 @@ private fun ConfiguredMetaSections(
                      iconActionRow = settings.iconActionRow,
                      userRating = userRating,
                      onRateClick = onRateClick,
@@ -185,7 +185,7 @@ index 611d4f8a4..ca415b2b2 100644
                  )
              }
              MetaScreenSectionKey.OVERVIEW -> {
-@@ -2636,7 +2662,7 @@ private fun ConfiguredMetaSections(
+@@ -2672,7 +2698,7 @@ private fun ConfiguredMetaSections(
                      }
                      DetailPosterRailSection(
                          title = stringResource(Res.string.details_more_like_this),
@@ -351,7 +351,7 @@ index 8feaefb0f..fc3d99d36 100644
                          Spacer(modifier = Modifier.height(8.dp))
                          Text(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt
-index bbfac1101..eb5646693 100644
+index e41497460..24e6688cb 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailMetaInfo.kt
 @@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
@@ -362,7 +362,7 @@ index bbfac1101..eb5646693 100644
  import androidx.compose.runtime.remember
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
-@@ -82,9 +83,25 @@ fun DetailMetaInfo(
+@@ -84,9 +85,25 @@ fun DetailMetaInfo(
              .animateContentSize(),
          verticalArrangement = Arrangement.spacedBy(12.dp),
      ) {
@@ -388,7 +388,7 @@ index bbfac1101..eb5646693 100644
          val validImdbRating = meta.imdbRating
              ?.takeIf { showOverallRatings && !isMdbListActive }
              ?.toDoubleOrNull()
-@@ -93,6 +110,7 @@ fun DetailMetaInfo(
+@@ -95,6 +112,7 @@ fun DetailMetaInfo(
          val hasMetaRow = releaseLine != null ||
              runtimeText != null ||
              ageBadge != null ||
@@ -396,7 +396,7 @@ index bbfac1101..eb5646693 100644
              validImdbRating != null
          if (hasMetaRow) {
              Row(
-@@ -115,9 +133,27 @@ fun DetailMetaInfo(
+@@ -117,9 +135,27 @@ fun DetailMetaInfo(
                          fontWeight = FontWeight.Bold,
                      )
                  }
@@ -424,7 +424,7 @@ index bbfac1101..eb5646693 100644
                  if (validImdbRating != null) {
                      val imdbTextStyle = MaterialTheme.typography.titleMedium.copy(
                          fontWeight = FontWeight.Bold,
-@@ -149,6 +185,22 @@ fun DetailMetaInfo(
+@@ -152,6 +188,22 @@ fun DetailMetaInfo(
              )
          }
  
@@ -447,7 +447,7 @@ index bbfac1101..eb5646693 100644
          if (meta.director.isNotEmpty()) {
              MetaLabelValueRow(
                  label = stringResource(Res.string.details_director),
-@@ -163,7 +215,7 @@ fun DetailMetaInfo(
+@@ -166,7 +218,7 @@ fun DetailMetaInfo(
              )
          }
  

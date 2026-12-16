@@ -236,10 +236,10 @@ index 000000000..98d1bae8a
 +    )
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerLaunchCoordinator.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerLaunchCoordinator.kt
-index 94cabea16..fa1f1eb4f 100644
+index 0017ffb91..87e44496d 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerLaunchCoordinator.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerLaunchCoordinator.kt
-@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
+@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
  import kotlinx.coroutines.SupervisorJob
  import kotlinx.coroutines.async
  import kotlinx.coroutines.coroutineScope
@@ -247,13 +247,13 @@ index 94cabea16..fa1f1eb4f 100644
  import kotlinx.coroutines.withTimeoutOrNull
  import kotlinx.serialization.json.addJsonObject
  import kotlinx.serialization.json.buildJsonArray
-@@ -41,9 +42,17 @@ suspend fun prepareExternalPlayerLaunch(
+@@ -42,9 +43,17 @@ suspend fun prepareExternalPlayerLaunch(
      secondaryLanguage: String?,
      subtitleExtras: SubtitleRequestExtras? = null,
      onOverlayMessage: (String?) -> Unit,
 +    resolveRedirects: Boolean = false,
  ): ExternalPlayerPlaybackRequest = coroutineScope {
-     var result = request.copy(skipSegmentsJson = null)
+     var result = request.copy(skipSegmentsJson = null, contentEndSeconds = null)
  
 +    // Fork: Infuse gets the link a redirect chain ends at (sources needing headers are left alone).
 +    val resolvedUrlDeferred = if (resolveRedirects && request.sourceHeaders.isEmpty()) {
@@ -265,7 +265,7 @@ index 94cabea16..fa1f1eb4f 100644
      val subtitlesDeferred = if (forwardSubtitles && !preferredLanguage.equals(SubtitleLanguageOption.NONE, ignoreCase = true)) {
          async {
              onOverlayMessage(getString(Res.string.player_external_loading_subtitles))
-@@ -71,7 +80,21 @@ suspend fun prepareExternalPlayerLaunch(
+@@ -72,7 +81,21 @@ suspend fun prepareExternalPlayerLaunch(
                  onOverlayMessage(getString(Res.string.player_external_downloading_subtitles))
                  val cachedSubtitles = SubtitleCacheProvider.cacheForExternalPlayer(subtitles)
                  // Fallback: use original URLs if caching fails
@@ -288,7 +288,7 @@ index 94cabea16..fa1f1eb4f 100644
              } else {
                  null
              }
-@@ -86,6 +109,9 @@ suspend fun prepareExternalPlayerLaunch(
+@@ -87,6 +110,9 @@ suspend fun prepareExternalPlayerLaunch(
          null
      }
  
@@ -298,7 +298,7 @@ index 94cabea16..fa1f1eb4f 100644
      subtitlesDeferred?.await()?.let { subtitles ->
          result = result.copy(subtitles = subtitles)
      }
-@@ -153,3 +179,6 @@ internal fun List<SkipInterval>.toSkipSegmentsJson(): String =
+@@ -158,3 +184,6 @@ internal fun List<SkipInterval>.toSkipSegmentsJson(): String =
              }
          }
      }.toString()
@@ -306,11 +306,11 @@ index 94cabea16..fa1f1eb4f 100644
 +/** Fork: background subtitle-sync warm-ups that must outlive the launch that started them. */
 +private val subtitleSyncScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerPlatform.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerPlatform.kt
-index 1129a5888..ecaf5017e 100644
+index 5da26b491..890c70246 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerPlatform.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalPlayerPlatform.kt
-@@ -27,6 +27,8 @@ data class ExternalPlayerPlaybackRequest(
-     val skipSegmentsJson: String? = null,
+@@ -28,6 +28,8 @@ data class ExternalPlayerPlaybackRequest(
+     val contentEndSeconds: Double? = null,
      val durationMs: Long? = null,
      val playbackSession: WatchProgressPlaybackSession? = null,
 +    /** Fork: the release's real file name (addon behaviorHints.filename), when known. */
@@ -559,7 +559,7 @@ index 000000000..4d7fa3ecd
 +    )
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt
-index c3957d122..ffb14bb5e 100644
+index e04944305..eae4d88fd 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt
 @@ -1,6 +1,7 @@
@@ -570,7 +570,7 @@ index c3957d122..ffb14bb5e 100644
  import io.ktor.http.Url
  import io.ktor.http.encodeURLParameter
  import kotlinx.coroutines.flow.MutableStateFlow
-@@ -47,9 +48,34 @@ internal class InfusePlaybackCallbacks(
+@@ -59,9 +60,34 @@ internal class InfusePlaybackCallbacks(
          )
          save(json.encodeToString(session))
          pending.value = null
@@ -605,7 +605,7 @@ index c3957d122..ffb14bb5e 100644
      fun restoreResult() {
          pending.value = storedSession()?.takeIf { it.returnedPositionMs != null || it.failed }
      }
-@@ -63,7 +89,10 @@ internal class InfusePlaybackCallbacks(
+@@ -75,7 +101,10 @@ internal class InfusePlaybackCallbacks(
          if (path[1] != session.id || session.returnedPositionMs != null || session.failed) return true
          val result = when (path[2]) {
              "success" -> {
@@ -617,7 +617,7 @@ index c3957d122..ffb14bb5e 100644
                  val seconds = url.parameters["position"]?.toLongOrNull()
                      ?.takeIf { it in 0..Long.MAX_VALUE / 1000L } ?: return true
                  session.copy(returnedPositionMs = seconds * 1000L)
-@@ -98,8 +127,8 @@ internal fun buildInfusePlaybackUrl(request: ExternalPlayerPlaybackRequest, sess
+@@ -110,8 +139,8 @@ internal fun buildInfusePlaybackUrl(request: ExternalPlayerPlaybackRequest, sess
      append(request.sourceUrl.encodeURLParameter())
      append("&position=${request.resumePositionMs.coerceAtLeast(0L) / 1000L}")
      append("&filename=")
@@ -628,7 +628,7 @@ index c3957d122..ffb14bb5e 100644
          append("&sub=")
          append(subtitle.url.encodeURLParameter())
      }
-@@ -108,3 +137,34 @@ internal fun buildInfusePlaybackUrl(request: ExternalPlayerPlaybackRequest, sess
+@@ -120,3 +149,34 @@ internal fun buildInfusePlaybackUrl(request: ExternalPlayerPlaybackRequest, sess
      append("&x-error=")
      append("nuvio://external-player/infuse/$sessionId/error".encodeURLParameter())
  }
@@ -894,7 +894,7 @@ index 028819bf0..c37d0925b 100644
      if (showHeader) {
          item(key = "header_$sectionKey") {
 diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/InfusePlaybackTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/InfusePlaybackTest.kt
-index af9b18042..6ea25eda8 100644
+index 3d95aebbb..7ac156a62 100644
 --- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/InfusePlaybackTest.kt
 +++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/InfusePlaybackTest.kt
 @@ -41,6 +41,17 @@ class InfusePlaybackTest {
@@ -915,7 +915,7 @@ index af9b18042..6ea25eda8 100644
      @Test
      fun returnedPositionRetainsVideoAndProfileAfterAppRestart() {
          val launch = Url(callbacks().prepare(request))
-@@ -160,4 +171,26 @@ class InfusePlaybackTest {
+@@ -178,4 +189,26 @@ class InfusePlaybackTest {
  
      private fun success(launch: Url, seconds: String, source: String = request.sourceUrl): String =
          "${launch.parameters["x-success"]}?lastPlayedUrl=${source.encodeURLParameter()}&position=${seconds.encodeURLParameter()}"

@@ -486,7 +486,7 @@ index b6584fb27..a77e7fd20 100644
  private fun ArtworkPanel(
      imageUrl: String?,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
-index b9c42f8f6..a88a45312 100644
+index 0220e4cb0..23e312ccc 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
 @@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
@@ -497,7 +497,7 @@ index b9c42f8f6..a88a45312 100644
  import androidx.lifecycle.compose.collectAsStateWithLifecycle
  import coil3.SingletonImageLoader
  import coil3.compose.AsyncImage
-@@ -708,8 +709,15 @@ private fun HeroPageIndicator(
+@@ -710,8 +711,15 @@ private fun HeroPageIndicator(
      pagerState: PagerState,
      coroutineScope: CoroutineScope,
  ) {
@@ -514,7 +514,7 @@ index b9c42f8f6..a88a45312 100644
          verticalAlignment = Alignment.CenterVertically,
      ) {
          repeat(itemCount) { index ->
-@@ -723,13 +731,14 @@ private fun HeroPageIndicator(
+@@ -725,13 +733,14 @@ private fun HeroPageIndicator(
                              )
                          }
                      }
@@ -533,7 +533,7 @@ index b9c42f8f6..a88a45312 100644
              )
          }
      }
-@@ -837,6 +846,30 @@ private fun HeroContentBlock(
+@@ -840,6 +849,30 @@ private fun HeroContentBlock(
              .animateContentSize(),
          horizontalAlignment = if (layout.isTablet) Alignment.Start else Alignment.CenterHorizontally,
      ) {
@@ -564,8 +564,8 @@ index b9c42f8f6..a88a45312 100644
          if (logoUrl != null && !logoLoadError) {
              AsyncImage(
                  model = logoUrl,
-@@ -907,6 +940,46 @@ private fun HeroContentBlock(
-             showMdbListRatings = showMdbListRatings,
+@@ -911,6 +944,46 @@ private fun HeroContentBlock(
+             ratingOrder = ratingOrder,
          )
  
 +        // Fork: Netflix Home — "Crime  •  Drama  •  Thriller" line under the details.
