@@ -140,7 +140,7 @@ index 5205b3520..7308c2712 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index 96a9ddd84..0e8a6d397 100644
+index cd9a1f9cd..125a748e8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -259,7 +259,7 @@ index 96a9ddd84..0e8a6d397 100644
                                  onPosterLongClick = { meta ->
                                      openPosterActions(PosterActionTarget(preview = meta))
                                  },
-@@ -2215,6 +2271,11 @@ internal fun MainAppContent(
+@@ -2218,6 +2274,11 @@ internal fun MainAppContent(
                          item = preview,
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                      )
@@ -271,7 +271,7 @@ index 96a9ddd84..0e8a6d397 100644
                      val removesFromLibrary = isSaved
                      val libraryItem = posterActionTarget.libraryItem
                          ?: preview.toLibraryItem(savedAtEpochMs = 0L)
-@@ -2233,11 +2294,16 @@ internal fun MainAppContent(
+@@ -2236,11 +2297,16 @@ internal fun MainAppContent(
                          anchor = selectedPosterAnchor,
                          actions = listOf(
                              PosterZoomOverlayAction(
@@ -293,7 +293,7 @@ index 96a9ddd84..0e8a6d397 100644
                                  },
                                  isDestructive = removesFromLibrary,
                                  exitAnimation = if (removesFromLibrary && !isRemoteLibrarySource) {
-@@ -2601,6 +2667,45 @@ internal fun MainAppContent(
+@@ -2604,6 +2670,45 @@ internal fun MainAppContent(
                      .zIndex(15f),
              )
  

@@ -128,10 +128,10 @@ index 000000000..cfa7b21b3
 +/** Fork: addon subtitles arrive out of sync in Infuse; it uses its own tracks instead. */
 +internal const val INFUSE_FORWARDS_ADDON_SUBTITLES = false
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
-index 057ae17a1..38692e6c5 100644
+index fb60cc502..8cf315eb3 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
-@@ -56,6 +56,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
+@@ -58,6 +58,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
  import androidx.compose.material3.MaterialTheme
  import androidx.compose.material3.Text
  import androidx.compose.runtime.Composable
@@ -139,7 +139,7 @@ index 057ae17a1..38692e6c5 100644
  import androidx.compose.runtime.CompositionLocalProvider
  import androidx.compose.runtime.LaunchedEffect
  import androidx.compose.runtime.State
-@@ -117,6 +118,7 @@ import com.nuvio.app.features.downloads.DownloadsSettingsRepository
+@@ -119,6 +120,7 @@ import com.nuvio.app.features.downloads.DownloadsSettingsRepository
  import com.nuvio.app.features.downloads.BatchQueueResult
  import com.nuvio.app.features.downloads.BatchDownloadCoordinator
  import com.nuvio.app.features.details.components.DetailActions
@@ -147,7 +147,7 @@ index 057ae17a1..38692e6c5 100644
  import com.nuvio.app.features.details.components.CommentDetailSheet
  import com.nuvio.app.features.details.components.DetailAdditionalInfoSection
  import com.nuvio.app.features.details.components.DetailCastSection
-@@ -890,6 +892,29 @@ fun MetaDetailsScreen(
+@@ -892,6 +894,29 @@ fun MetaDetailsScreen(
                          }
                      }
                  }
@@ -177,7 +177,7 @@ index 057ae17a1..38692e6c5 100644
                  fun runPlayAction(
                      handler: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)?,
                      resumePositionMs: Long?,
-@@ -2567,6 +2592,7 @@ private fun ConfiguredMetaSections(
+@@ -2569,6 +2594,7 @@ private fun ConfiguredMetaSections(
                      iconActionRow = settings.iconActionRow,
                      userRating = userRating,
                      onRateClick = onRateClick,
@@ -185,7 +185,7 @@ index 057ae17a1..38692e6c5 100644
                  )
              }
              MetaScreenSectionKey.OVERVIEW -> {
-@@ -2672,7 +2698,7 @@ private fun ConfiguredMetaSections(
+@@ -2674,7 +2700,7 @@ private fun ConfiguredMetaSections(
                      }
                      DetailPosterRailSection(
                          title = stringResource(Res.string.details_more_like_this),

@@ -1540,7 +1540,7 @@ index af3fa59f1..67df0c1bf 100644
          val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
          preloadedSnapshot = HomeSnapshotStore.load(profileKey)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index 461e90711..880584dc9 100644
+index bcfe83cf1..193370d5e 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 @@ -1,12 +1,18 @@
@@ -1753,7 +1753,7 @@ index 461e90711..880584dc9 100644
          }
      }
  }
-@@ -2014,6 +2152,19 @@ internal fun buildHomeContinueWatchingItems(
+@@ -2016,6 +2154,19 @@ internal fun buildHomeContinueWatchingItems(
              val key = candidate.item.parentMetaId.ifBlank { candidate.item.videoId }
              seen.add(key)
          }
