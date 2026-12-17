@@ -468,17 +468,46 @@ jobs:
           } >> "${gradle_user_home}/gradle.properties"
           cat "${gradle_user_home}/gradle.properties"
 
-      - name: Select the newest Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-          sudo xcode-select -s "${newest}/Contents/Developer"
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-
       - name: Prepare iOS dependencies
         working-directory: src
         run: ./scripts/prepare-ios-dependencies.sh
+
+      # Picks the newest released Xcode that can resolve the app's Swift packages. Betas and
+      # release candidates are skipped, and so is any Xcode that can't resolve the packages:
+      # Xcode 27.3 refuses onnxruntime-libs' macOS zips (pulled in by sherpa-onnx) because they
+      # hold a dangling "Resources" symlink, while 27.2 accepts them (Dec 17, 2026). When a newer
+      # Xcode or a fixed onnxruntime-libs release resolves cleanly, it is picked up by itself.
+      - name: Select the newest Xcode that resolves the packages
+        working-directory: src
+        run: |
+          set -uo pipefail
+          ls -d /Applications/Xcode*.app
+          candidates="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|release_candidate|_rc' | sort -rV)"
+          chosen=""
+          for xcode in ${candidates}; do
+            # Xcode_27.3.app and Xcode_27.3.0.app are often the same install; try each path once.
+            real="$(cd "${xcode}" && pwd -P)"
+            case " ${tried:-} " in *" ${real} "*) continue ;; esac
+            tried="${tried:-} ${real}"
+            echo "::group::Resolve packages with ${xcode}"
+            if DEVELOPER_DIR="${xcode}/Contents/Developer" xcodebuild -resolvePackageDependencies \
+                -project iosApp/iosApp.xcodeproj -scheme iosApp \
+                -clonedSourcePackagesDirPath "${RUNNER_TEMP}/spm-check" 2>&1 | tee "${RUNNER_TEMP}/resolve.log"; then
+              echo "::endgroup::"
+              chosen="${xcode}"
+              break
+            fi
+            echo "::endgroup::"
+            echo "::warning title=Xcode skipped::$(basename "${xcode}") could not resolve the Swift packages: $(grep -m1 -E 'failed extracting|error:' "${RUNNER_TEMP}/resolve.log" | cut -c1-300)"
+          done
+          rm -rf "${RUNNER_TEMP}/spm-check"
+          if [[ -z "${chosen}" ]]; then
+            echo "::error::No installed Xcode could resolve the Swift packages; see the warnings above."
+            exit 1
+          fi
+          sudo xcode-select -s "${chosen}/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Build IPA
         working-directory: src
