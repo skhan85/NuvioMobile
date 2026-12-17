@@ -29,6 +29,7 @@ on:
     paths:
       - "patches/**"
       - "branding/**"
+      - "composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix/**"
       - ".github/workflows/infuse-fork-release.yml"
 
 permissions:
@@ -84,7 +85,7 @@ jobs:
             | base64 -d | sed -nE 's/^[[:space:]]*MARKETING_VERSION[[:space:]]*=[[:space:]]*([^[:space:]#]+).*$/\1/p' | head -n 1)"
           # Fingerprint of what this fork adds, so a patch or build change rebuilds but an
           # unrelated commit (like the keepalive) does not.
-          fork_hash="$(cat patches/*.patch patches/BASE $(find branding -type f | sort) .github/workflows/infuse-fork-release.yml | sha256sum | cut -c1-7)"
+          fork_hash="$(cat patches/*.patch patches/BASE $(find branding composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix -type f | sort) .github/workflows/infuse-fork-release.yml | sha256sum | cut -c1-7)"
           tag="v${version}-infuse.${source_sha::7}.${fork_hash}"
           echo "upstream_tag=${upstream_tag}" >> "$GITHUB_OUTPUT"
           echo "source_sha=${source_sha}" >> "$GITHUB_OUTPUT"
@@ -148,6 +149,10 @@ jobs:
           target="$(git rev-parse HEAD)"
           rc=0
           python3 ../fork/scripts/rebase_patches.py apply --repo . --patches ../fork/patches || rc=$?
+          if [[ -d ../fork/composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix ]]; then
+            mkdir -p composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix
+            cp -R ../fork/composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix/. composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix/
+          fi
           if [[ $rc -eq 1 ]]; then
             exit 1
           elif [[ $rc -eq 2 ]]; then
@@ -328,6 +333,10 @@ jobs:
           rc=0
           export REBASE_NOTES_FILE="${RUNNER_TEMP}/auto-resolved.txt"
           python3 ../fork/scripts/rebase_patches.py apply --repo . --patches ../fork/patches || rc=$?
+          if [[ -d ../fork/composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix ]]; then
+            mkdir -p composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix
+            cp -R ../fork/composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix/. composeApp/src/commonMain/kotlin/com/nuvio/app/khanflix/
+          fi
           if [[ $rc -eq 1 ]]; then
             exit 1
           elif [[ $rc -eq 2 ]]; then
