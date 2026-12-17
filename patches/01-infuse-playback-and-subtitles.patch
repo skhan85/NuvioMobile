@@ -1069,3 +1069,16 @@ index dc2e47a63..67c417d92 100644
 +    val label = name.filter { it.isLetterOrDigit() || it in " ()-_." }.trim().take(60).ifEmpty { "Subtitle" }
 +    return "$SUBTITLE_RELAY_BASE$encoded/${"$label $number.$code.srt".encodeURLPathPart()}"
  }
+diff --git a/iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+index f5e6c36c4..49f87173f 100644
+--- a/iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
++++ b/iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+@@ -6,7 +6,7 @@
+       "kind" : "remoteSourceControl",
+       "location" : "https://github.com/csukuangfj/onnxruntime-libs",
+       "state" : {
+-        "revision" : "8ebc5ebf92190903c274a7621ba4c96a732335ec",
++        "revision" : "5cc3d2e84d9eade2562cf29a93fa3a520a75ca57",
+         "version" : "1.28.2"
+       }
+     },
