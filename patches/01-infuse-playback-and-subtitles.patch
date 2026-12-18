@@ -334,10 +334,10 @@ index 000000000..2ba0a400f
 +internal expect suspend fun resolveExternalStreamUrl(url: String): String
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt
 new file mode 100644
-index 000000000..4d7fa3ecd
+index 000000000..def9302c8
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ExternalUpNext.kt
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,223 @@
 +package com.nuvio.app.features.player
 +
 +import androidx.compose.foundation.layout.WindowInsets
@@ -452,6 +452,9 @@ index 000000000..4d7fa3ecd
 +
 +    internal fun reachedEnd(result: ExternalPlaybackResult): Boolean {
 +        if (!result.endedByUser) return true
++        // Fork: where IntroDB knows the end credits, reaching them is what counts (ForkCreditsLookup).
++        ForkCreditsLookup.reachedCredits(result.positionMs, result.durationMs, result.contentEndSeconds)
++            ?.let { return it }
 +        val durationMs = result.durationMs?.takeIf { it > 0L } ?: return false
 +        PlayerSettingsRepository.ensureLoaded()
 +        val minutes = PlayerSettingsRepository.uiState.value.nextEpisodeThresholdMinutesBeforeEnd
@@ -557,6 +560,82 @@ index 000000000..4d7fa3ecd
 +            .windowInsetsPadding(WindowInsets.safeDrawing)
 +            .padding(end = 16.dp, bottom = 88.dp),
 +    )
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ForkCreditsLookup.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ForkCreditsLookup.kt
+new file mode 100644
+index 000000000..fed55f235
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ForkCreditsLookup.kt
+@@ -0,0 +1,70 @@
++package com.nuvio.app.features.player
++
++import com.nuvio.app.features.player.skip.SkipIntroRepository
++import com.nuvio.app.features.player.skip.creditsStartSeconds
++import com.nuvio.app.features.watchprogress.WatchProgressPlaybackSession
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withTimeoutOrNull
++
++/**
++ * Fork: where a title's end credits start, from IntroDB, for titles played in Infuse.
++ *
++ * Upstream only looks this up when "send skip segments" to the external player is on, and then
++ * holds the launch until it has it. Here it is looked up in the background while Infuse opens, and
++ * read again (from IntroDB's cache) when Infuse hands back, so the hand-back is judged against the
++ * credits: reaching them marks the title watched and offers Up Next, stopping before them doesn't.
++ */
++object ForkCreditsLookup {
++    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
++    private const val RETURN_TIMEOUT_MS = 3_000L
++
++    /** Starts the lookup while Infuse opens; nothing waits on it. */
++    fun prefetch(type: String, videoId: String, parentMetaId: String?, season: Int?, episode: Int?) {
++        scope.launch { lookup(type, videoId, parentMetaId, season, episode) }
++    }
++
++    /** The credits start for a hand-back, in seconds; null when IntroDB has none or is slow. */
++    suspend fun lookup(session: WatchProgressPlaybackSession): Double? = withTimeoutOrNull(RETURN_TIMEOUT_MS) {
++        lookup(
++            type = session.contentType,
++            videoId = session.videoId,
++            parentMetaId = session.parentMetaId,
++            season = session.seasonNumber,
++            episode = session.episodeNumber,
++        )
++    }
++
++    private suspend fun lookup(
++        type: String,
++        videoId: String,
++        parentMetaId: String?,
++        season: Int?,
++        episode: Int?,
++    ): Double? = runCatching {
++        val intervals = if (type.equals("movie", ignoreCase = true)) {
++            SkipIntroRepository.getMovieSkipIntervals(parentMetaId, videoId, requireSkipIntroEnabled = false)
++        } else {
++            val imdbId = videoId.substringBefore(':').takeIf { it.startsWith("tt") }
++                ?: parentMetaId?.takeIf { it.startsWith("tt") }
++            if (imdbId == null || season == null || episode == null) return@runCatching null
++            SkipIntroRepository.getSkipIntervals(imdbId, season, episode, requireSkipIntroEnabled = false)
++        }
++        intervals.creditsStartSeconds()
++    }.getOrNull()
++
++    /**
++     * Whether a hand-back at [positionMs] reached the credits at [creditsStartSeconds]; null when
++     * there is no usable time (none, or outside the second half of the file: another cut), so the
++     * caller keeps its own rule. Up to 10 seconds before the credits counts.
++     */
++    fun reachedCredits(positionMs: Long, durationMs: Long?, creditsStartSeconds: Double?): Boolean? {
++        val creditsMs = creditsStartSeconds?.takeIf { it.isFinite() && it > 0.0 }?.times(1_000.0) ?: return null
++        if (durationMs != null && durationMs > 0L &&
++            (creditsMs < durationMs * 0.5 || creditsMs >= durationMs.toDouble())
++        ) return null
++        return positionMs >= creditsMs - 10_000.0
++    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt
 index e04944305..eae4d88fd 100644

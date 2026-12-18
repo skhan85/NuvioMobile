@@ -140,7 +140,7 @@ index 5205b3520..7308c2712 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index cd9a1f9cd..125a748e8 100644
+index cd9a1f9cd..310bdd281 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -171,16 +171,35 @@ index cd9a1f9cd..125a748e8 100644
  import com.nuvio.app.features.player.recordExternalPlaybackProgress
  import com.nuvio.app.features.player.ExternalPlayerPlatform
  import com.nuvio.app.features.player.PlayerLaunch
-@@ -876,6 +883,8 @@ internal fun MainAppContent(
+@@ -867,15 +874,25 @@ internal fun MainAppContent(
+         UsenetPlayback.release(lastExternalPlayerLaunch?.sourceUrl)
+         if (result != null) {
+             val fallbackSession = lastExternalPlayerLaunch?.externalPlaybackSession()
++            val launchedContentEnd = lastExternalContentEndSeconds
+             coroutineScope.launch {
++                // Fork: the end credits' start, looked up from IntroDB when the launch didn't send
++                // skip segments, so progress, watched and Up Next are judged against the credits.
++                val contentEnd = result.contentEndSeconds ?: launchedContentEnd
++                    ?: (result.playbackSession ?: fallbackSession)?.let {
++                        com.nuvio.app.features.player.ForkCreditsLookup.lookup(it)
++                    }
++                val judged = result.copy(contentEndSeconds = contentEnd)
+                 recordExternalPlaybackProgress(
+-                    result = result,
++                    result = judged,
+                     fallbackSession = fallbackSession,
+                     startPositionMs = result.startPositionMs.takeIf { it > 0L }
+                         ?: lastExternalPlayerLaunch?.initialPositionMs
                          ?: 0L,
-                     contentEndSeconds = result.contentEndSeconds ?: lastExternalContentEndSeconds,
+-                    contentEndSeconds = result.contentEndSeconds ?: lastExternalContentEndSeconds,
++                    contentEndSeconds = contentEnd,
                  )
-+                ExternalMovieSuggestions.onExternalPlaybackReturned(result, fallbackSession)
-+                ExternalUpNext.onExternalPlaybackReturned(result, fallbackSession)
++                ExternalMovieSuggestions.onExternalPlaybackReturned(judged, fallbackSession)
++                ExternalUpNext.onExternalPlaybackReturned(judged, fallbackSession)
                  result.callbackId?.let(infusePlaybackCallbacks::consume)
              }
          }
-@@ -994,7 +1003,12 @@ internal fun MainAppContent(
+@@ -994,9 +1011,25 @@ internal fun MainAppContent(
              }
  
              val baseRequest = launch.toExternalPlayerPlaybackRequest()
@@ -192,8 +211,21 @@ index cd9a1f9cd..125a748e8 100644
 +                    !playerSettingsUiState.externalPlayerId.equals("infuse", ignoreCase = true)) &&
                  !playerSettingsUiState.preferredSubtitleLanguage.equals(SubtitleLanguageOption.NONE, ignoreCase = true)
              val shouldSendSkipSegments = playerSettingsUiState.externalPlayerSendSkipSegments
++            // Fork: without skip segments, look the end credits up in the background (Infuse isn't
++            // held for it), for judging the hand-back (ForkCreditsLookup).
++            if (!shouldSendSkipSegments) {
++                com.nuvio.app.features.player.ForkCreditsLookup.prefetch(
++                    type = launch.contentType ?: launch.parentMetaType,
++                    videoId = launch.videoId ?: launch.parentMetaId,
++                    parentMetaId = launch.parentMetaId,
++                    season = baseRequest.season,
++                    episode = baseRequest.episode,
++                )
++            }
              if (shouldForwardSubtitles) {
-@@ -1007,15 +1021,23 @@ internal fun MainAppContent(
+                 StreamsRepository.setOverlayVisible(true, getString(Res.string.streams_loading_subtitles))
+             } else if (shouldSendSkipSegments) {
+@@ -1007,15 +1040,23 @@ internal fun MainAppContent(
                  type = launch.contentType ?: launch.parentMetaType,
                  videoId = launch.videoId ?: launch.parentMetaId,
                  contentId = launch.parentMetaId,
@@ -218,7 +250,7 @@ index cd9a1f9cd..125a748e8 100644
              return when (
                  val intentResult = ExternalPlayerPlatform.buildIntent(
                      request = enrichedRequest,
-@@ -1771,6 +1793,40 @@ internal fun MainAppContent(
+@@ -1771,6 +1812,40 @@ internal fun MainAppContent(
                              AppTabActions(
                                  onCatalogClick = onCatalogClick,
                                  onPosterClick = navController::openPreview,
@@ -259,7 +291,7 @@ index cd9a1f9cd..125a748e8 100644
                                  onPosterLongClick = { meta ->
                                      openPosterActions(PosterActionTarget(preview = meta))
                                  },
-@@ -2218,6 +2274,11 @@ internal fun MainAppContent(
+@@ -2218,6 +2293,11 @@ internal fun MainAppContent(
                          item = preview,
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                      )
@@ -271,7 +303,7 @@ index cd9a1f9cd..125a748e8 100644
                      val removesFromLibrary = isSaved
                      val libraryItem = posterActionTarget.libraryItem
                          ?: preview.toLibraryItem(savedAtEpochMs = 0L)
-@@ -2236,11 +2297,16 @@ internal fun MainAppContent(
+@@ -2236,11 +2316,16 @@ internal fun MainAppContent(
                          anchor = selectedPosterAnchor,
                          actions = listOf(
                              PosterZoomOverlayAction(
@@ -293,7 +325,7 @@ index cd9a1f9cd..125a748e8 100644
                                  },
                                  isDestructive = removesFromLibrary,
                                  exitAnimation = if (removesFromLibrary && !isRemoteLibrarySource) {
-@@ -2604,6 +2670,45 @@ internal fun MainAppContent(
+@@ -2604,6 +2689,45 @@ internal fun MainAppContent(
                      .zIndex(15f),
              )
  
