@@ -1,7 +1,7 @@
 package com.nuvio.app.khanflix
 
 import com.nuvio.app.features.addons.AddonRepository
-import com.nuvio.app.features.mdblist.createMdbListHttpClient
+import com.nuvio.app.core.network.createApiHttpClient
 import io.ktor.http.Url
 
 /**
@@ -9,7 +9,7 @@ import io.ktor.http.Url
  * and playback mode state) into NuvioMobile's shared Compose screens.
  */
 object KhanFlixFeatureBridge {
-    private val handoffClient by lazy { KhanFlixHandoffClient(createMdbListHttpClient()) }
+    private val handoffClient by lazy { KhanFlixHandoffClient(createApiHttpClient()) }
 
     val offlineManager: KhanFlixOfflineManager by lazy { KhanFlixOfflineManager() }
     var dataSaverConfig: DataSaverConfig = DataSaverConfig()
@@ -17,10 +17,11 @@ object KhanFlixFeatureBridge {
 
     fun resolveKuiperBaseUrl(preferredAddonId: String? = null): String? {
         val addons = AddonRepository.uiState.value.addons
+        // Fork: an addon's name and id live on its manifest, which is null until it has loaded.
         val candidate = addons.firstOrNull {
-            it.name.contains("kuiper", ignoreCase = true) ||
+            it.manifest?.name?.contains("kuiper", ignoreCase = true) == true ||
                 it.manifestUrl.contains("kuiper", ignoreCase = true)
-        } ?: preferredAddonId?.let { id -> addons.firstOrNull { it.id == id } }
+        } ?: preferredAddonId?.let { id -> addons.firstOrNull { it.manifest?.id == id } }
             ?: return null
         return runCatching {
             val parsed = Url(candidate.manifestUrl)
