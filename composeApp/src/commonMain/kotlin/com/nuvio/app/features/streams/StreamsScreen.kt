@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.khanflix.KhanFlixFeatureBridge
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
 import com.nuvio.app.core.ui.NuvioBottomSheetDivider
@@ -394,6 +395,24 @@ fun StreamsScreen(
                     effectiveResumePositionMs,
                     effectiveResumeProgressFraction,
                 )
+            },
+            onSendToTv = { stream ->
+                downloadScope.launch {
+                    val directUrl = stream.playableDirectUrl ?: stream.externalOpenUrl
+                    val ok = KhanFlixFeatureBridge.sendToAppleTv(
+                        preferredAddonId = stream.addonId,
+                        tmdbId = parentMetaId ?: videoId,
+                        type = type,
+                        season = seasonNumber,
+                        episode = episodeNumber,
+                        streamUrl = directUrl,
+                        subtitleUrl = stream.externalSubtitles.firstOrNull()?.url,
+                        positionMs = effectiveResumePositionMs ?: 0L,
+                    )
+                    NuvioToastController.show(
+                        if (ok) "Sent to Apple TV" else "Could not reach Kuiper for Apple TV handoff",
+                    )
+                }
             },
         )
     }
@@ -968,6 +987,7 @@ private fun StreamActionsSheet(
     onCopyLink: (StreamItem) -> Unit,
     onDownload: (StreamItem) -> Unit,
     onOpen: (StreamItem, openExternally: Boolean) -> Unit,
+    onSendToTv: (StreamItem) -> Unit,
 ) {
     if (stream == null) return
 
@@ -1048,6 +1068,17 @@ private fun StreamActionsSheet(
                 title = stringResource(Res.string.streams_download_file),
                 onClick = {
                     onDownload(stream)
+                    coroutineScope.launch {
+                        dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
+                    }
+                },
+            )
+            NuvioBottomSheetDivider()
+            NuvioBottomSheetActionRow(
+                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                title = "Send to Apple TV",
+                onClick = {
+                    onSendToTv(stream)
                     coroutineScope.launch {
                         dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
                     }
