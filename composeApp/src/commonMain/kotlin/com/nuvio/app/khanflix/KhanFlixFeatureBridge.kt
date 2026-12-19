@@ -63,4 +63,21 @@ object KhanFlixFeatureBridge {
             ),
         )
     }
+
+    suspend fun popPendingHandoff(
+        preferredAddonId: String? = null,
+        device: String = "mobile",
+    ): HandoffPayload? {
+        val baseUrl = resolveKuiperBaseUrl(preferredAddonId) ?: return null
+        return handoffClient.popHandoff(baseUrl, device = device)
+    }
+
+    suspend fun nextEpisodeHint(
+        preferredAddonId: String? = null,
+        imdbId: String,
+        viewerKey: String = "default",
+    ): NextEpisodeHint? {
+        val baseUrl = resolveKuiperBaseUrl(preferredAddonId) ?: return null
+        return handoffClient.fetchNextEpisodeHint(baseUrl, imdbId = imdbId, viewerKey = viewerKey)
+    }
 }
