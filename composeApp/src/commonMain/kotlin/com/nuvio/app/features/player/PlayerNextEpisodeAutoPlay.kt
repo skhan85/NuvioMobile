@@ -130,6 +130,15 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     }
 
     return launch {
+        if (!com.nuvio.app.khanflix.KhanFlixDataSaver.shouldPrefetch(
+                isCellular = com.nuvio.app.khanflix.KhanFlixFeatureBridge.isCellularConnection,
+                config = com.nuvio.app.khanflix.KhanFlixFeatureBridge.dataSaverConfig,
+            )
+        ) {
+            onSearchingChanged(false)
+            onNextEpisodeCardVisibleChanged(false)
+            return@launch
+        }
         PlayerStreamsRepository.loadEpisodeStreams(
             type = type,
             videoId = nextVideo.id,

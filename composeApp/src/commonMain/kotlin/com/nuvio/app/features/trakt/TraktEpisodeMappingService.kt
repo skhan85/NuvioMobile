@@ -97,6 +97,11 @@ object TraktEpisodeMappingService {
         contentIds: List<String>,
         concurrency: Int = 8
     ) {
+        if (!com.nuvio.app.khanflix.KhanFlixDataSaver.shouldPrefetch(
+                isCellular = com.nuvio.app.khanflix.KhanFlixFeatureBridge.isCellularConnection,
+                config = com.nuvio.app.khanflix.KhanFlixFeatureBridge.dataSaverConfig,
+            )
+        ) return
         val unique = contentIds.distinct()
         if (unique.isEmpty()) return
         val semaphore = Semaphore(concurrency)
@@ -257,6 +262,11 @@ object TraktEpisodeMappingService {
         season: Int?,
         episode: Int?,
     ): EpisodeMappingEntry? {
+        if (!com.nuvio.app.khanflix.KhanFlixDataSaver.shouldPrefetch(
+                isCellular = com.nuvio.app.khanflix.KhanFlixFeatureBridge.isCellularConnection,
+                config = com.nuvio.app.khanflix.KhanFlixFeatureBridge.dataSaverConfig,
+            )
+        ) return null
         return resolveEpisodeMapping(contentId, contentType, videoId, season, episode)
     }
 

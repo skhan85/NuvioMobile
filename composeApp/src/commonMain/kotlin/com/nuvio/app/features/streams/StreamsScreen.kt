@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.khanflix.KhanFlixDataSaver
 import com.nuvio.app.khanflix.KhanFlixFeatureBridge
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
@@ -845,7 +846,16 @@ private fun LazyListScope.streamSection(
         }
     }
 
-    val streamsBySource = group.streams.groupBy { stream ->
+    val isCellular = KhanFlixFeatureBridge.isCellularConnection
+    val dataSaverConfig = KhanFlixFeatureBridge.dataSaverConfig
+    val allowedStreams = group.streams.filter { stream ->
+        KhanFlixDataSaver.shouldAllowStream(
+            sizeBytes = stream.behaviorHints.videoSize,
+            isCellular = isCellular,
+            config = dataSaverConfig,
+        )
+    }
+    val streamsBySource = allowedStreams.groupBy { stream ->
         stream.sourceName?.takeIf { it.isNotBlank() } ?: stream.addonName
     }
     val sortedSources = streamsBySource.keys.sortedBy { it.lowercase() }

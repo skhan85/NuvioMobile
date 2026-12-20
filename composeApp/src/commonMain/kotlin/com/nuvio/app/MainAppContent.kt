@@ -118,6 +118,11 @@ import com.nuvio.app.features.library.TrackingMembershipRemovalConfirmationHost
 import com.nuvio.app.features.library.executeTrackingMembershipOperation
 import com.nuvio.app.features.library.librarySectionItemKey
 import com.nuvio.app.features.library.showTrackingMembershipRewriteFeedback
+import com.nuvio.app.features.player.formatPlaybackTime
+import com.nuvio.app.features.streams.StreamSubtitle
+import com.nuvio.app.khanflix.HandoffPayload
+import com.nuvio.app.khanflix.KhanFlixFeatureBridge
+import com.nuvio.app.khanflix.NextEpisodeHint
 import com.nuvio.app.features.library.toLibraryItem
 import com.nuvio.app.features.library.toMetaPreview
 import com.nuvio.app.features.membership.MemberAccessRepository
@@ -651,6 +656,23 @@ internal fun MainAppContent(
                         } else {
                             SyncManager.stopPeriodicNuvioSyncPull()
                         }
+                        coroutineScope.launch {
+                            val handoff = KhanFlixFeatureBridge.popPendingHandoff()
+                            if (handoff != null) {
+                                pendingAppleTvHandoff = handoff
+                                pendingAppleTvNextEpisode = if (
+                                    handoff.type.equals("series", ignoreCase = true) ||
+                                    handoff.season != null ||
+                                    handoff.episode != null
+                                ) {
+                                    handoff.tmdbId.takeIf { it.isNotBlank() }?.let { id ->
+                                        KhanFlixFeatureBridge.nextEpisodeHint(imdbId = id)
+                                    }
+                                } else {
+                                    null
+                                }
+                            }
+                        }
                     }
                     AppVisibility.Background -> SyncManager.stopPeriodicNuvioSyncPull()
                 }
@@ -660,6 +682,8 @@ internal fun MainAppContent(
         }
     }
     var resumePromptItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
+    var pendingAppleTvHandoff by remember { mutableStateOf<HandoffPayload?>(null) }
+    var pendingAppleTvNextEpisode by remember { mutableStateOf<NextEpisodeHint?>(null) }
     var lastExternalPlayerLaunch by remember { mutableStateOf<PlayerLaunch?>(null) }
     val activePlaybackProfileId = profileState.activeProfile?.profileIndex ?: ProfileRepository.activeProfileId
     val launchExternalPlayer = rememberExternalPlayerLauncher { result ->
@@ -694,6 +718,8 @@ internal fun MainAppContent(
         val inPlaybackFlow = currentRoute is StreamRoute || currentRoute is PlayerRoute
         if (inPlaybackFlow) {
             resumePromptItem = null
+            pendingAppleTvHandoff = null
+            pendingAppleTvNextEpisode = null
         }
     }
 
@@ -1993,7 +2019,7 @@ internal fun MainAppContent(
             }
 
             NuvioFloatingPrompt(
-                visible = resumePromptItem != null,
+                visible = resumePromptItem != null && pendingAppleTvHandoff == null,
                 imageUrl = resumePromptItem?.poster ?: resumePromptItem?.imageUrl,
                 title = resumePromptItem?.title.orEmpty(),
                 subtitle = resumePromptItem?.let { localizedContinueWatchingSubtitle(it) }.orEmpty(),
@@ -2008,6 +2034,82 @@ internal fun MainAppContent(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .zIndex(15f),
+            )
+
+            NuvioFloatingPrompt(
+                visible = pendingAppleTvHandoff != null,
+                imageUrl = null,
+                title = pendingAppleTvHandoff?.title?.takeIf { it.isNotBlank() } ?: "Resume from Apple TV",
+                subtitle = pendingAppleTvHandoff?.let { handoff ->
+                    buildString {
+                        append("Resume from Apple TV")
+                        val season = handoff.season ?: pendingAppleTvNextEpisode?.season
+                        val episode = handoff.episode ?: pendingAppleTvNextEpisode?.episode
+                        if (season != null && episode != null) {
+                            append(" · S")
+                            append(season.toString().padStart(2, '0'))
+                            append('E')
+                            append(episode.toString().padStart(2, '0'))
+                        }
+                        if (handoff.positionMs > 0L) {
+                            append(" at ")
+                            append(formatPlaybackTime(handoff.positionMs))
+                        }
+                    }
+                }.orEmpty(),
+                progressFraction = 0f,
+                actionLabel = stringResource(Res.string.resume_prompt_action),
+                onAction = {
+                    val handoff = pendingAppleTvHandoff ?: return@NuvioFloatingPrompt
+                    val nextHint = pendingAppleTvNextEpisode
+                    pendingAppleTvHandoff = null
+                    pendingAppleTvNextEpisode = null
+                    val streamUrl = handoff.streamUrl?.takeIf { it.isNotBlank() }
+                    if (streamUrl != null) {
+                        val playerLaunch = PlayerLaunch(
+                            profileId = activePlaybackProfileId,
+                            title = handoff.title?.takeIf { it.isNotBlank() } ?: handoff.tmdbId,
+                            sourceUrl = streamUrl,
+                            externalSubtitles = handoff.subtitleUrl
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let { subUrl ->
+                                    listOf(
+                                        StreamSubtitle(
+                                            url = subUrl,
+                                            language = handoff.subtitleTrack ?: "und",
+                                        ),
+                                    )
+                                } ?: emptyList(),
+                            seasonNumber = handoff.season ?: nextHint?.season,
+                            episodeNumber = handoff.episode ?: nextHint?.episode,
+                            streamTitle = handoff.releaseGroup ?: "Apple TV Handoff",
+                            providerName = "Kuiper",
+                            contentType = handoff.type,
+                            videoId = handoff.tmdbId,
+                            parentMetaId = handoff.tmdbId,
+                            parentMetaType = handoff.type,
+                            torrentInfoHash = handoff.infoHash,
+                            initialPositionMs = handoff.positionMs.coerceAtLeast(0L),
+                        )
+                        val launchId = PlayerLaunchStore.put(playerLaunch)
+                        navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
+                    } else {
+                        navController.navigate(
+                            DetailRoute(
+                                type = handoff.type,
+                                id = handoff.tmdbId,
+                                title = handoff.title,
+                            ),
+                        )
+                    }
+                },
+                onDismiss = {
+                    pendingAppleTvHandoff = null
+                    pendingAppleTvNextEpisode = null
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(16f),
             )
 
             NuvioToastHost(

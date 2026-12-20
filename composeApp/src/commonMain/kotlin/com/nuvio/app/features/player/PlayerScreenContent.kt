@@ -143,7 +143,10 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
                 (runtime.shouldPlay && runtime.playbackSnapshot.isLoading))
         EnterImmersivePlayerMode(keepScreenAwake = keepScreenAwake)
         ManagePlayerPictureInPicture(
-            isPlaying = runtime.playbackSnapshot.isPlaying,
+            isPlaying = com.nuvio.app.khanflix.KhanFlixPlaybackModes.canEnterPip(
+                isPlaying = runtime.playbackSnapshot.isPlaying,
+                state = com.nuvio.app.khanflix.KhanFlixFeatureBridge.playbackModeState,
+            ),
             videoSize = IntSize(
                 runtime.playbackSnapshot.videoWidth,
                 runtime.playbackSnapshot.videoHeight,

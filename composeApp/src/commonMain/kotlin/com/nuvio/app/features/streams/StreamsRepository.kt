@@ -429,6 +429,7 @@ object StreamsRepository {
                         val payload = fetchAddonResponseText(
                             url = url,
                             forceRefresh = forceRefresh,
+                            extraHeaders = com.nuvio.app.khanflix.KhanFlixFeatureBridge.kuiperProfileHeaders(),
                         )
                         StreamParser.parse(
                             payload = payload,

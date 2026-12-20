@@ -14,6 +14,10 @@ object KhanFlixFeatureBridge {
     val offlineManager: KhanFlixOfflineManager by lazy { KhanFlixOfflineManager() }
     var dataSaverConfig: DataSaverConfig = DataSaverConfig()
     var playbackModeState: PlaybackModeState = PlaybackModeState()
+    var isCellularConnection: Boolean = false
+
+    fun kuiperProfileHeaders(): Map<String, String> =
+        mapOf("X-Kuiper-Profile" to KhanFlixDataSaver.kuiperProfileHeader(isCellularConnection))
 
     fun resolveKuiperBaseUrl(preferredAddonId: String? = null): String? {
         val addons = AddonRepository.uiState.value.addons

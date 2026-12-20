@@ -30,8 +30,10 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Replay10
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import androidx.compose.material3.Icon
@@ -111,6 +113,10 @@ internal fun PlayerControlsShell(
     onEpisodesClick: (() -> Unit)? = null,
     onOpenInExternalPlayer: (() -> Unit)? = null,
     onSubmitIntroClick: (() -> Unit)? = null,
+    isPipActive: Boolean = false,
+    isAudioOnly: Boolean = false,
+    onPipToggle: (() -> Unit)? = null,
+    onAudioOnlyToggle: (() -> Unit)? = null,
     parentalWarnings: List<ParentalWarning> = emptyList(),
     showParentalGuide: Boolean = false,
     onParentalGuideAnimationComplete: () -> Unit = {},
@@ -180,6 +186,10 @@ internal fun PlayerControlsShell(
                     onLockToggle = onLockToggle,
                     onVideoSettingsClick = onVideoSettingsClick,
                     onOpenInExternalPlayer = onOpenInExternalPlayer,
+                    isPipActive = isPipActive,
+                    isAudioOnly = isAudioOnly,
+                    onPipToggle = onPipToggle,
+                    onAudioOnlyToggle = onAudioOnlyToggle,
                     onBack = onBack,
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -333,6 +343,10 @@ private fun PlayerHeader(
     onLockToggle: () -> Unit,
     onVideoSettingsClick: (() -> Unit)?,
     onOpenInExternalPlayer: (() -> Unit)?,
+    isPipActive: Boolean = false,
+    isAudioOnly: Boolean = false,
+    onPipToggle: (() -> Unit)? = null,
+    onAudioOnlyToggle: (() -> Unit)? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -430,6 +444,24 @@ private fun PlayerHeader(
                             buttonSize = metrics.headerIconSize + 16.dp,
                             iconSize = metrics.headerIconSize,
                             onClick = onSubmitIntroClick,
+                        )
+                    }
+                    if (onAudioOnlyToggle != null) {
+                        PlayerHeaderIconButton(
+                            icon = Icons.Rounded.Headphones,
+                            contentDescription = if (isAudioOnly) "Disable Audio-Only Mode" else "Enable Audio-Only Mode",
+                            buttonSize = metrics.headerIconSize + 16.dp,
+                            iconSize = metrics.headerIconSize,
+                            onClick = onAudioOnlyToggle,
+                        )
+                    }
+                    if (onPipToggle != null) {
+                        PlayerHeaderIconButton(
+                            icon = Icons.Rounded.PictureInPictureAlt,
+                            contentDescription = if (isPipActive) "Exit Picture-in-Picture" else "Enter Picture-in-Picture",
+                            buttonSize = metrics.headerIconSize + 16.dp,
+                            iconSize = metrics.headerIconSize,
+                            onClick = onPipToggle,
                         )
                     }
                     if (onOpenInExternalPlayer != null) {

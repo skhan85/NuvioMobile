@@ -4,21 +4,31 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.p2p.formatP2pMegabytes
 import com.nuvio.app.features.p2p.formatP2pSpeed
 import com.nuvio.app.features.player.skip.internalSkipAction
 import com.nuvio.app.isIos
+import com.nuvio.app.khanflix.KhanFlixFeatureBridge
+import com.nuvio.app.khanflix.KhanFlixPlaybackModes
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 
@@ -26,6 +36,24 @@ import nuvio.composeapp.generated.resources.*
 internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi() {
     val runtime = this
     val isInPip = rememberIsInPictureInPicture()
+    var playbackModeState by remember { mutableStateOf(KhanFlixFeatureBridge.playbackModeState) }
+    LaunchedEffect(isInPip, playbackSnapshot.isPlaying) {
+        val updated = KhanFlixPlaybackModes.setPipActive(
+            state = playbackModeState,
+            active = isInPip,
+            isPlaying = playbackSnapshot.isPlaying,
+        )
+        if (updated != playbackModeState) {
+            playbackModeState = updated
+            KhanFlixFeatureBridge.playbackModeState = updated
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            val reset = KhanFlixFeatureBridge.playbackModeState.copy(isPipActive = false)
+            KhanFlixFeatureBridge.playbackModeState = reset
+        }
+    }
     val displayedPositionMs = scrubbingPositionMs ?: playbackSnapshot.positionMs
     val isEpisode = activeSeasonNumber != null && activeEpisodeNumber != null
     val currentGestureFeedback = liveGestureFeedback ?: gestureFeedback
@@ -202,6 +230,21 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi() {
             }
         }
 
+        if (playbackModeState.isAudioOnly) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Audio-Only Mode · $title",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                )
+            }
+        }
+
         AnimatedVisibility(
             visible = playerSettingsUiState.pauseOverlayEnabled && pausedOverlayVisible && !controlsVisible && !playerControlsLocked,
             enter = fadeIn(animationSpec = tween(durationMillis = 220)),
@@ -222,7 +265,27 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi() {
             )
         }
 
-        RenderPlayerControls(displayedPositionMs = displayedPositionMs, isEpisode = isEpisode)
+        RenderPlayerControls(
+            displayedPositionMs = displayedPositionMs,
+            isEpisode = isEpisode,
+            isPipActive = playbackModeState.isPipActive,
+            isAudioOnly = playbackModeState.isAudioOnly,
+            onPipToggle = {
+                val targetActive = !playbackModeState.isPipActive
+                val updated = KhanFlixPlaybackModes.setPipActive(
+                    state = playbackModeState,
+                    active = targetActive,
+                    isPlaying = playbackSnapshot.isPlaying,
+                )
+                playbackModeState = updated
+                KhanFlixFeatureBridge.playbackModeState = updated
+            },
+            onAudioOnlyToggle = {
+                val updated = KhanFlixPlaybackModes.toggleAudioOnly(playbackModeState)
+                playbackModeState = updated
+                KhanFlixFeatureBridge.playbackModeState = updated
+            },
+        )
         RenderPlaybackOverlays(
             runtime = runtime,
             displayedPositionMs = displayedPositionMs,
@@ -256,7 +319,14 @@ private fun PlayerScreenRuntime.currentInitialPositionRequestKey(): String? {
 }
 
 @Composable
-private fun PlayerScreenRuntime.RenderPlayerControls(displayedPositionMs: Long, isEpisode: Boolean) {
+private fun PlayerScreenRuntime.RenderPlayerControls(
+    displayedPositionMs: Long,
+    isEpisode: Boolean,
+    isPipActive: Boolean,
+    isAudioOnly: Boolean,
+    onPipToggle: () -> Unit,
+    onAudioOnlyToggle: () -> Unit,
+) {
     val isInPip = rememberIsInPictureInPicture()
     AnimatedVisibility(
         visible = (controlsVisible || showParentalGuide) && !playerControlsLocked && !isInPip,
@@ -358,6 +428,14 @@ private fun PlayerScreenRuntime.RenderPlayerControls(displayedPositionMs: Long, 
             } else {
                 null
             },
+            isPipActive = isPipActive,
+            isAudioOnly = isAudioOnly,
+            onPipToggle = if (KhanFlixPlaybackModes.canEnterPip(playbackSnapshot.isPlaying, KhanFlixFeatureBridge.playbackModeState) || isPipActive) {
+                onPipToggle
+            } else {
+                null
+            },
+            onAudioOnlyToggle = onAudioOnlyToggle,
             parentalWarnings = parentalWarnings,
             showParentalGuide = showParentalGuide,
             onParentalGuideAnimationComplete = { showParentalGuide = false },
