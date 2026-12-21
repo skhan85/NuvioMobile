@@ -1521,10 +1521,10 @@ index 000000000..225c6bf7d
 +    internal fun matches(a: String, b: String): Boolean = key(a) == key(b)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
-index af3fa59f1..67df0c1bf 100644
+index ffa01626a..6b3354fd4 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeRepository.kt
-@@ -28,6 +28,8 @@ import kotlinx.coroutines.delay
+@@ -30,6 +30,8 @@ import kotlinx.coroutines.delay
  import kotlinx.coroutines.flow.MutableStateFlow
  import kotlinx.coroutines.flow.StateFlow
  import kotlinx.coroutines.flow.asStateFlow
@@ -1533,7 +1533,7 @@ index af3fa59f1..67df0c1bf 100644
  import kotlinx.coroutines.flow.update
  import kotlinx.coroutines.launch
  import kotlinx.coroutines.sync.Semaphore
-@@ -60,6 +62,20 @@ object HomeRepository {
+@@ -62,6 +64,20 @@ object HomeRepository {
      private var lastRefreshAddonSignature: List<String>? = null
      private var collectionHeroResolving: Boolean = false
  

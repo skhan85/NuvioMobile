@@ -93,11 +93,11 @@ index 0a812f7d5..f5626ae36 100644
 +    return runtimeMinutes * 60_000L
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/cloud/WebDavClient.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/cloud/WebDavClient.kt
-index 05c1d0d10..19dcf21b5 100644
+index 182e8d9d0..918225cef 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/cloud/WebDavClient.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/cloud/WebDavClient.kt
-@@ -20,12 +20,12 @@ internal object WebDavClient {
-             "<d:resourcetype/><d:getcontentlength/><d:getcontenttype/><d:displayname/>" +
+@@ -22,14 +22,14 @@ internal object WebDavClient {
+             "<d:creationdate/><d:getlastmodified/>" +
              "</d:prop></d:propfind>"
  
 -    private val responseRegex = Regex("<(?:[A-Za-z0-9_-]+:)?response\\b[^>]*>(.*?)</(?:[A-Za-z0-9_-]+:)?response>", RegexOption.DOT_MATCHES_ALL)
@@ -107,8 +107,12 @@ index 05c1d0d10..19dcf21b5 100644
      private val collectionRegex = Regex("<(?:[A-Za-z0-9_-]+:)?collection\\b")
      private val lengthRegex = Regex("<(?:[A-Za-z0-9_-]+:)?getcontentlength\\b[^>]*>\\s*(\\d+)\\s*<")
 -    private val typeRegex = Regex("<(?:[A-Za-z0-9_-]+:)?getcontenttype\\b[^>]*>(.*?)<", RegexOption.DOT_MATCHES_ALL)
+-    private val creationDateRegex = Regex("<(?:[A-Za-z0-9_-]+:)?creationdate\\b[^>]*>(.*?)<", RegexOption.DOT_MATCHES_ALL)
+-    private val lastModifiedRegex = Regex("<(?:[A-Za-z0-9_-]+:)?getlastmodified\\b[^>]*>(.*?)<", RegexOption.DOT_MATCHES_ALL)
 -    private val displayNameRegex = Regex("<(?:[A-Za-z0-9_-]+:)?displayname\\b[^>]*>(.*?)<", RegexOption.DOT_MATCHES_ALL)
 +    private val typeRegex = Regex("<(?:[A-Za-z0-9_-]+:)?getcontenttype\\b[^>]*>([\\s\\S]*?)<")
++    private val creationDateRegex = Regex("<(?:[A-Za-z0-9_-]+:)?creationdate\\b[^>]*>([\\s\\S]*?)<")
++    private val lastModifiedRegex = Regex("<(?:[A-Za-z0-9_-]+:)?getlastmodified\\b[^>]*>([\\s\\S]*?)<")
 +    private val displayNameRegex = Regex("<(?:[A-Za-z0-9_-]+:)?displayname\\b[^>]*>([\\s\\S]*?)<")
  
      suspend fun list(connection: WebDavConnection, folderUrl: String): List<WebDavEntry> {
