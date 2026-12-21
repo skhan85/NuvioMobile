@@ -1,9 +1,9 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt
 new file mode 100644
-index 000000000..ef5a34207
+index 000000000..02e69447c
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/CinemaOnlyReleases.kt
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,152 @@
 +package com.nuvio.app.features.home
 +
 +import com.nuvio.app.features.tmdb.TmdbMetadataService
@@ -95,22 +95,36 @@ index 000000000..ef5a34207
 +    }
 +
 +    /**
-+     * Fork: the Top 10 Movies and Trending Now rows only list films people can watch at home:
-+     * TMDB must show a digital, physical or TV release (types 4-6) on or before today. Films
-+     * first out more than [WINDOW_DAYS] ago, and films TMDB can't answer for, stay in.
++     * Fork: the Top 10 and Trending Now rows only list titles people can watch at home:
++     * - Shows must have aired on or before today (`first_air_date <= today`).
++     * - Films must have a TMDB digital, physical (DVD/Blu-ray/VHS) or TV release (types 4-6)
++     *   on or before today. Older films (> [WINDOW_DAYS]) without TMDB home-release dates, and
++     *   titles TMDB can't answer for (unless clearly unreleased), stay in.
 +     */
 +    suspend fun isOutAtHome(item: MetaPreview, todayIsoDate: String): Boolean {
-+        if (!item.type.equals("movie", ignoreCase = true)) return true
 +        val today = parseDay(todayIsoDate) ?: return true
++        if (item.type.equals("series", ignoreCase = true) || item.type.equals("tv", ignoreCase = true)) {
++            val aired = parseDay(item.rawReleaseDate)
++            if (aired != null) return aired <= today
++            val year = (item.rawReleaseDate ?: item.releaseInfo)?.trim()?.take(4)?.toIntOrNull()
++            return year != null && year < today.year
++        }
++        if (!item.type.equals("movie", ignoreCase = true)) return true
 +        val releases = runCatching {
 +            gate.withPermit { TmdbMetadataService.forkMovieReleaseDates(item.id) }
-+        }.getOrNull() ?: return true
++        }.getOrNull() ?: return parseDay(item.rawReleaseDate)?.let { it <= today } ?: true
 +        val days = releases.mapNotNull { (type, raw) -> parseDay(raw)?.let { type to it } }
-+        if (days.isEmpty()) return true
 +        if (days.any { (type, day) -> type >= 4 && day <= today }) return true
++        if (days.isEmpty()) {
++            val released = parseDay(item.rawReleaseDate)
++            if (released != null) return released <= today && released.daysUntil(today) > WINDOW_DAYS
++            val year = (item.rawReleaseDate ?: item.releaseInfo)?.trim()?.take(4)?.toIntOrNull()
++            return year != null && year < today.year - 1
++        }
 +        // Not out anywhere yet, or only in cinemas so far.
-+        val firstRelease = days.minOf { it.second }
-+        return firstRelease <= today && firstRelease.daysUntil(today) > WINDOW_DAYS
++        val anchor = days.filter { it.first == 2 || it.first == 3 }.minOfOrNull { it.second }
++            ?: days.minOf { it.second }
++        return anchor <= today && anchor.daysUntil(today) > WINDOW_DAYS
 +    }
 +
 +    /** [items] in their order, films not yet out at home left out (checked all at once). */
@@ -210,10 +224,10 @@ index 000000000..41e3319f4
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
 new file mode 100644
-index 000000000..c67b3428a
+index 000000000..5e1c8ac16
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,230 @@
 +package com.nuvio.app.features.home
 +
 +import com.nuvio.app.features.catalog.CatalogTarget
@@ -338,8 +352,9 @@ index 000000000..c67b3428a
 +        val movies: List<MetaPreview>
 +        val week: List<MetaPreview>
 +        if (kids) {
-+            val allShows = TmdbMetadataService.kidsPopular("tv")
-+            val allMovies = TmdbMetadataService.kidsPopular("movie")
++            val today = CurrentDateProvider.todayIsoDate()
++            val allShows = CinemaOnlyReleases.keepingOutAtHome(TmdbMetadataService.kidsPopular("tv"), today)
++            val allMovies = CinemaOnlyReleases.keepingOutAtHome(TmdbMetadataService.kidsPopular("movie"), today)
 +            shows = allShows.take(10)
 +            movies = allMovies.take(10)
 +            // Trending Now for kids: the next most popular shows and films, alternating.
@@ -349,10 +364,10 @@ index 000000000..c67b3428a
 +                listOfNotNull(moreMovies.getOrNull(i), moreShows.getOrNull(i))
 +            }
 +        } else {
-+            // Fork: films still in cinemas or not out yet don't count (all of the day's trending
-+            // films are checked so ten home releases are usually left).
++            // Fork: shows not aired yet and films still in cinemas or not out yet don't count
++            // (all of the day's trending titles are checked so ten home releases are usually left).
 +            val today = CurrentDateProvider.todayIsoDate()
-+            shows = TmdbMetadataService.trending("tv", "day").take(10)
++            shows = CinemaOnlyReleases.keepingOutAtHome(TmdbMetadataService.trending("tv", "day"), today).take(10)
 +            movies = CinemaOnlyReleases.keepingOutAtHome(TmdbMetadataService.trending("movie", "day"), today).take(10)
 +            val topIds = (shows + movies).map { it.id }.toSet()
 +            week = CinemaOnlyReleases.keepingOutAtHome(
