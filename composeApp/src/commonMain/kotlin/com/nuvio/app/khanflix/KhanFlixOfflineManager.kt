@@ -27,11 +27,13 @@ class KhanFlixOfflineManager(
 
     fun canQueue(sizeBytes: Long, isWifi: Boolean): Boolean {
         if (!isWifi || sizeBytes <= 0L) return false
-        return totalUsedBytes() + sizeBytes <= maxStorageBytes
+        return sizeBytes <= maxStorageBytes - totalUsedBytes()
     }
 
     fun add(entry: OfflineDownloadEntry, isWifi: Boolean): Boolean {
-        if (!canQueue(entry.sizeBytes, isWifi)) return false
+        if (!isWifi || entry.sizeBytes <= 0L) return false
+        val existingBytes = entries[entry.id]?.sizeBytes ?: 0L
+        if (entry.sizeBytes > maxStorageBytes - (totalUsedBytes() - existingBytes)) return false
         entries[entry.id] = entry
         return true
     }

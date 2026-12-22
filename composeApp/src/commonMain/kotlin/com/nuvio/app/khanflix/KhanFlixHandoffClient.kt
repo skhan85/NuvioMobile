@@ -8,6 +8,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -60,7 +61,7 @@ class KhanFlixHandoffClient(private val httpClient: HttpClient) {
                 setBody(payload)
             }
             response.status.value in 200..299
-        }.getOrDefault(false)
+        }.onFailure { if (it is CancellationException) throw it }.getOrDefault(false)
     }
 
     suspend fun popHandoff(kuiperBaseUrl: String, device: String = "mobile"): HandoffPayload? {
@@ -71,7 +72,7 @@ class KhanFlixHandoffClient(private val httpClient: HttpClient) {
                 parameter("device", device)
             }
             if (response.status.value in 200..299) response.body<HandoffResponse>().item else null
-        }.getOrNull()
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
     }
 
     suspend fun fetchNextEpisodeHint(
@@ -87,6 +88,6 @@ class KhanFlixHandoffClient(private val httpClient: HttpClient) {
                 parameter("viewerKey", viewerKey)
             }
             if (response.status.value in 200..299) response.body<ContinuityNextResponse>().nextEpisode else null
-        }.getOrNull()
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
     }
 }

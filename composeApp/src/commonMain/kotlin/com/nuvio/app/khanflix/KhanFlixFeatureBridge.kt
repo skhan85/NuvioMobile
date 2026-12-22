@@ -29,6 +29,7 @@ object KhanFlixFeatureBridge {
             ?: return null
         return runCatching {
             val parsed = Url(candidate.manifestUrl)
+            if (parsed.host.isBlank()) return@runCatching null
             val port = parsed.specifiedPort
             val defaultPort = parsed.protocol.defaultPort
             buildString {
