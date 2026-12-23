@@ -156,6 +156,31 @@ index 000000000..02e69447c
 +        return runCatching { LocalDate.parse(day) }.getOrNull()
 +    }
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkEndTime.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkEndTime.kt
+new file mode 100644
+index 000000000..bf43baad7
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkEndTime.kt
+@@ -0,0 +1,19 @@
++package com.nuvio.app.features.home
++
++import kotlinx.datetime.TimeZone
++import kotlinx.datetime.toLocalDateTime
++import kotlin.time.Clock
++import kotlin.time.Instant
++
++/**
++ * Fork: when a Continue Watching title would finish if resumed now, for its card:
++ * "34m left · ends 10:42". The clock time leaves out AM/PM so the card's text stays short.
++ */
++object ForkEndTime {
++    fun text(remainingMs: Long, nowMs: Long = Clock.System.now().toEpochMilliseconds()): String {
++        val end = Instant.fromEpochMilliseconds(nowMs + remainingMs.coerceAtLeast(60_000L))
++            .toLocalDateTime(TimeZone.currentSystemDefault())
++        val hour = (end.hour % 12).let { if (it == 0) 12 else it }
++        return "ends $hour:${end.minute.toString().padStart(2, '0')}"
++    }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkGenres.kt
 new file mode 100644
 index 000000000..41e3319f4

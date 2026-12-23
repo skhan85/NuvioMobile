@@ -220,7 +220,7 @@ index c0406a9ef..526cd0dc1 100644
                  text = folder.title,
                  style = MaterialTheme.typography.bodyMedium,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
-index b6584fb27..a77e7fd20 100644
+index b6584fb27..19b80c0f6 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt
 @@ -3,6 +3,11 @@ package com.nuvio.app.features.home.components
@@ -310,7 +310,22 @@ index b6584fb27..a77e7fd20 100644
          if (showCardText) Column(
              modifier = Modifier
                  .align(Alignment.BottomStart)
-@@ -967,6 +1012,7 @@ private fun ContinueWatchingWideCard(
+@@ -881,11 +926,13 @@ private fun continueWatchingCardBadgeText(
+             .coerceAtLeast(1L)
+         val hours = remainingMinutes / 60L
+         val minutes = remainingMinutes % 60L
+-        return if (hours > 0L) {
++        val left = if (hours > 0L) {
+             stringResource(Res.string.home_continue_watching_hours_minutes_left, hours, minutes)
+         } else {
+             stringResource(Res.string.home_continue_watching_minutes_left, remainingMinutes)
+         }
++        // Fork: and when it would finish if resumed now ("34m left · ends 10:42").
++        return "$left · ${com.nuvio.app.features.home.ForkEndTime.text(item.durationMs - effectivePositionMs)}"
+     }
+ 
+     return when {
+@@ -967,6 +1014,7 @@ private fun ContinueWatchingWideCard(
                          overflow = TextOverflow.Ellipsis,
                      )
                      if (item.shufflePlayback) ShuffleBadge()
@@ -318,7 +333,7 @@ index b6584fb27..a77e7fd20 100644
                      if (item.progressFraction <= 0f && item.seasonNumber != null && item.episodeNumber != null) {
                          val todayIsoDate = CurrentDateProvider.todayIsoDate()
                          val badgeText = when {
-@@ -1089,7 +1135,7 @@ private fun ContinueWatchingPosterCard(
+@@ -1089,7 +1137,7 @@ private fun ContinueWatchingPosterCard(
                      contentScale = if (item.isCloudLibraryItem()) ContentScale.Fit else ContentScale.Crop,
                  )
              }
@@ -327,7 +342,7 @@ index b6584fb27..a77e7fd20 100644
              if (showStatusBadge && item.progressFraction <= 0f && item.seasonNumber != null && item.episodeNumber != null) {
                  Box(
                      modifier = Modifier
-@@ -1177,6 +1223,157 @@ private fun ContinueWatchingPosterCard(
+@@ -1177,6 +1225,157 @@ private fun ContinueWatchingPosterCard(
      }
  }
  
