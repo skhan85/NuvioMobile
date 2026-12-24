@@ -31,8 +31,25 @@ jobs:
           # The first attempt's creation time; it stays the same across reruns.
           RUN_CREATED: ${{ github.event.workflow_run.created_at }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -uo pipefail
+          # A newer release run (queued, running or finished, not cancelled) makes this retry
+          # pointless, and a re-run of this older one would take its place in the concurrency
+          # group. A newer commit alone is not enough: the patch agent's [skip ci] pushes start no
+          # build, and the iPhone build only runs once a day.
+          is_superseded() {
+            local newer
+            newer="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/infuse-fork-release.yml/runs?branch=${HEAD_BRANCH}&per_page=10" --jq "[.workflow_runs[] | select(.id > ${RUN_ID} and .conclusion != \"cancelled\")][0].id // empty" 2>/dev/null || true)"
+            if [[ -n "${newer}" ]]; then
+              echo "Newer release run ${newer} exists on ${HEAD_BRANCH}; not retrying ${RUN_ID}."
+              return 0
+            fi
+            return 1
+          }
+          if is_superseded; then
+            exit 0
+          fi
           max_hours=8
           age_hours=$(( ( $(date -u +%s) - $(date -u -d "${RUN_CREATED}" +%s) ) / 3600 ))
           # The build job carries GitHub's "not acquired" message when GitHub dropped it; the
@@ -51,6 +68,9 @@ jobs:
               fi
               echo "No hosted Mac was free (attempt ${ATTEMPT}, run started ${age_hours}h ago). Waiting 15 minutes before retrying..."
               sleep 900
+              if is_superseded; then
+                exit 0
+              fi
               echo "Retrying failed jobs for run ${RUN_ID}..."
               gh run rerun "${RUN_ID}" --failed --repo "${GITHUB_REPOSITORY}"
               exit 0
