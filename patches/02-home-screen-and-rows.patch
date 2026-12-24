@@ -156,6 +156,72 @@ index 000000000..02e69447c
 +        return runCatching { LocalDate.parse(day) }.getOrNull()
 +    }
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkContinueWatchingTidy.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkContinueWatchingTidy.kt
+new file mode 100644
+index 000000000..5c6ce8f4d
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkContinueWatchingTidy.kt
+@@ -0,0 +1,60 @@
++package com.nuvio.app.features.home
++
++import com.nuvio.app.features.watchprogress.ContinueWatchingItem
++import com.nuvio.app.features.watchprogress.WatchProgressEntry
++
++/**
++ * Fork: Continue Watching tidies itself. A show untouched for 60 days leaves the row, and so does
++ * a film stopped in its first 5 minutes once a day has passed. A new episode or season (the row's
++ * own "New Episode" note) always stays. It only hides cards, never deletes progress, so turning
++ * the switch off (Settings → Home Screen → Tidy Continue Watching) brings them back.
++ */
++object ForkContinueWatchingTidy {
++    const val SHOW_IDLE_MS = 60L * 24L * 60L * 60L * 1000L
++    const val FILM_EARLY_STOP_MS = 5L * 60L * 1000L
++    const val FILM_GRACE_MS = 24L * 60L * 60L * 1000L
++
++    fun tidy(
++        items: List<ContinueWatchingItem>,
++        entries: List<WatchProgressEntry>,
++        enabled: Boolean,
++        nowEpochMs: Long,
++    ): List<ContinueWatchingItem> {
++        if (!enabled || items.isEmpty()) return items
++        val lastTouchedByShow = HashMap<String, Long>()
++        val lastTouchedByVideo = HashMap<String, Long>()
++        for (entry in entries) {
++            val show = entry.parentMetaId
++            if (entry.lastUpdatedEpochMs > (lastTouchedByShow[show] ?: Long.MIN_VALUE)) {
++                lastTouchedByShow[show] = entry.lastUpdatedEpochMs
++            }
++            lastTouchedByVideo[entry.videoId] = entry.lastUpdatedEpochMs
++        }
++        return items.filter { item -> keeps(item, lastTouchedByShow, lastTouchedByVideo, nowEpochMs) }
++    }
++
++    internal fun keeps(
++        item: ContinueWatchingItem,
++        lastTouchedByShow: Map<String, Long>,
++        lastTouchedByVideo: Map<String, Long>,
++        nowEpochMs: Long,
++    ): Boolean {
++        if (item.isReleaseAlert || item.isPremiere) return true
++        val isShow = item.seasonNumber != null || item.episodeNumber != null || item.isNextUp ||
++            item.parentMetaType.equals("series", ignoreCase = true) || item.parentMetaType.equals("tv", ignoreCase = true)
++        if (isShow) {
++            // No local history for the show (a tracking service's card): leave it to that service.
++            val touched = lastTouchedByShow[item.parentMetaId] ?: return true
++            return nowEpochMs - touched <= SHOW_IDLE_MS
++        }
++        val touched = lastTouchedByVideo[item.videoId] ?: lastTouchedByShow[item.parentMetaId] ?: return true
++        if (nowEpochMs - touched <= FILM_GRACE_MS) return true
++        val positionMs = when {
++            item.resumePositionMs > 0L -> item.resumePositionMs
++            item.durationMs > 0L && item.progressFraction > 0f -> (item.durationMs * item.progressFraction).toLong()
++            item.progressFraction > 0f -> return true
++            else -> 0L
++        }
++        return positionMs >= FILM_EARLY_STOP_MS
++    }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkEndTime.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkEndTime.kt
 new file mode 100644
 index 000000000..bf43baad7
@@ -1580,7 +1646,7 @@ index ffa01626a..6b3354fd4 100644
          val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
          preloadedSnapshot = HomeSnapshotStore.load(profileKey)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index bcfe83cf1..193370d5e 100644
+index bcfe83cf1..fe68c697a 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 @@ -1,12 +1,18 @@
@@ -1655,7 +1721,7 @@ index bcfe83cf1..193370d5e 100644
      LaunchedEffect(activeProfileId, continueWatchingListState) {
          snapshotFlow { continueWatchingListState.isScrollInProgress }.collect { isScrolling ->
              if (isScrolling) hasUserScrolledContinueWatching = true
-@@ -665,6 +717,20 @@ fun HomeScreen(
+@@ -665,12 +717,38 @@ fun HomeScreen(
      val shuffledContinueWatchingItems = remember(rawShuffledContinueWatchingItems, cwPosterPattern) {
          rawShuffledContinueWatchingItems.withCustomPosterUrls(cwPosterPattern)
      }
@@ -1673,10 +1739,29 @@ index bcfe83cf1..193370d5e 100644
 +    val forkPlayMovie = LocalForkPlayMovie.current
 +    // Fork: Netflix Home — ⓘ on Continue Watching opens the details page.
 +    androidx.compose.runtime.SideEffect { ForkNetflixHome.onCwInfo = onPosterClick }
++    // Fork: Continue Watching tidies itself (ForkContinueWatchingTidy).
++    val forkTidyContinueWatching by remember {
++        ForkHomeSettings.ensureLoaded()
++        ForkHomeSettings.tidyContinueWatching
++    }.collectAsStateWithLifecycle()
      val (continueWatchingItems, upcomingItems) = remember(
          shuffledContinueWatchingItems,
          continueWatchingPreferences.sortMode,
-@@ -1020,9 +1086,12 @@ fun HomeScreen(
++        forkTidyContinueWatching,
++        watchProgressUiState.entries,
+     ) {
+         splitUpcomingItems(
+-            items = shuffledContinueWatchingItems,
++            items = ForkContinueWatchingTidy.tidy(
++                items = shuffledContinueWatchingItems,
++                entries = watchProgressUiState.entries,
++                enabled = forkTidyContinueWatching,
++                nowEpochMs = WatchProgressClock.nowEpochMs(),
++            ),
+             mode = continueWatchingPreferences.sortMode,
+         )
+     }
+@@ -1020,9 +1098,12 @@ fun HomeScreen(
      val collectionsMap = remember(visibleCollections) {
          visibleCollections.associateBy { "collection_${it.id}" }
      }
@@ -1691,7 +1776,7 @@ index bcfe83cf1..193370d5e 100644
      val enabledHomeItems = remember(homeSettingsUiState.items) {
          homeSettingsUiState.items.filter { it.enabled }
      }
-@@ -1136,9 +1205,16 @@ fun HomeScreen(
+@@ -1136,9 +1217,16 @@ fun HomeScreen(
              { url -> activeHeroArtworkUrl = url }
          }
  
@@ -1710,7 +1795,7 @@ index bcfe83cf1..193370d5e 100644
                  horizontalPadding = 0.dp,
                  topPadding = if (showHeroSlot) 0.dp else null,
                  listState = homeListState,
-@@ -1195,6 +1271,22 @@ fun HomeScreen(
+@@ -1195,6 +1283,22 @@ fun HomeScreen(
                      }
                  }
  
@@ -1733,7 +1818,7 @@ index bcfe83cf1..193370d5e 100644
                  when {
                      isInitialHomeContentLoading -> {
                          homeContinueWatchingSections(
-@@ -1323,6 +1415,49 @@ fun HomeScreen(
+@@ -1323,6 +1427,49 @@ fun HomeScreen(
                          disintegrationRequest = continueWatchingDisintegrationRequest,
                          )
  
@@ -1783,7 +1868,7 @@ index bcfe83cf1..193370d5e 100644
                          keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                              val settingsItem = keyedSettingsItem.value
                              if (settingsItem.isCollection) {
-@@ -1364,6 +1499,9 @@ fun HomeScreen(
+@@ -1364,6 +1511,9 @@ fun HomeScreen(
                      }
                  }
              }
@@ -1793,7 +1878,7 @@ index bcfe83cf1..193370d5e 100644
          }
      }
  }
-@@ -2016,6 +2154,19 @@ internal fun buildHomeContinueWatchingItems(
+@@ -2016,6 +2166,19 @@ internal fun buildHomeContinueWatchingItems(
              val key = candidate.item.parentMetaId.ifBlank { candidate.item.videoId }
              seen.add(key)
          }

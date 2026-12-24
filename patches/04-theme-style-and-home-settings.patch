@@ -137,10 +137,10 @@ index 926a21869..6434121dd 100644
      CompositionLocalProvider(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
 new file mode 100644
-index 000000000..b3db149dc
+index 000000000..d7bd33953
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,221 @@
 +package com.nuvio.app.features.home
 +
 +import kotlinx.coroutines.flow.MutableStateFlow
@@ -209,6 +209,7 @@ index 000000000..b3db149dc
 +        _cardBadges.value = ForkHomeSettingsStorage.loadForkString("fork_card_badges")?.toBooleanStrictOrNull() ?: true
 +        _comingSoon.value = ForkHomeSettingsStorage.loadForkString("fork_coming_soon")?.toBooleanStrictOrNull() ?: true
 +        _playSomething.value = ForkHomeSettingsStorage.loadForkString("fork_play_something")?.toBooleanStrictOrNull() ?: true
++        _tidyContinueWatching.value = ForkHomeSettingsStorage.loadForkString("fork_cw_tidy")?.toBooleanStrictOrNull() ?: true
 +        _stillWatchingOffProfiles.value = ForkHomeSettingsStorage.loadStillWatchingOffProfiles()
 +            ?.split(',')
 +            ?.mapNotNull { it.trim().toIntOrNull() }
@@ -247,6 +248,16 @@ index 000000000..b3db149dc
 +        ensureLoaded()
 +        _playSomething.value = enabled
 +        ForkHomeSettingsStorage.saveForkString("fork_play_something", enabled.toString())
++    }
++
++    private val _tidyContinueWatching = MutableStateFlow(true)
++    /** Fork: Continue Watching hides idle shows and films stopped early (ForkContinueWatchingTidy). */
++    val tidyContinueWatching: StateFlow<Boolean> = _tidyContinueWatching.asStateFlow()
++
++    fun setTidyContinueWatching(enabled: Boolean) {
++        ensureLoaded()
++        _tidyContinueWatching.value = enabled
++        ForkHomeSettingsStorage.saveForkString("fork_cw_tidy", enabled.toString())
 +    }
 +
 +    private val _cardBadges = MutableStateFlow(true)
@@ -471,7 +482,7 @@ index 000000000..cca311c67
 +    return ForkHomeSettings.styleFor(com.nuvio.app.features.profiles.ProfileRepository.state.value.activeProfile?.profileIndex ?: 1)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
-index a46f2683a..a22bb909e 100644
+index a46f2683a..79081bfcb 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 @@ -46,6 +46,10 @@ import com.nuvio.app.features.home.HomeCatalogSettingsItem
@@ -493,7 +504,7 @@ index a46f2683a..a22bb909e 100644
  import org.jetbrains.compose.resources.stringResource
  import sh.calvin.reorderable.ReorderableCollectionItemScope
  import sh.calvin.reorderable.ReorderableItem
-@@ -230,6 +233,145 @@ internal fun LazyListScope.catalogsSettingsContent(
+@@ -230,6 +233,154 @@ internal fun LazyListScope.catalogsSettingsContent(
              selectedHeroSourceCount = items.count { it.heroSourceEnabled },
          )
      }
@@ -631,6 +642,15 @@ index a46f2683a..a22bb909e 100644
 +                        checked = forkPlaySomething,
 +                        isTablet = isTablet,
 +                        onCheckedChange = ForkHomeSettings::setPlaySomething,
++                    )
++                    val forkTidyContinueWatching by ForkHomeSettings.tidyContinueWatching.collectAsStateWithLifecycle()
++                    SettingsGroupDivider(isTablet = isTablet)
++                    SettingsSwitchRow(
++                        title = "Tidy Continue Watching",
++                        description = "Hide shows untouched for 60 days and films stopped in the first 5 minutes. New episodes always stay",
++                        checked = forkTidyContinueWatching,
++                        isTablet = isTablet,
++                        onCheckedChange = ForkHomeSettings::setTidyContinueWatching,
 +                    )
 +                }
 +            }
