@@ -641,6 +641,71 @@ index 000000000..fed55f235
 +        return positionMs >= creditsMs - 10_000.0
 +    }
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ForkHandoffCard.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ForkHandoffCard.kt
+new file mode 100644
+index 000000000..7a8138df3
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/ForkHandoffCard.kt
+@@ -0,0 +1,59 @@
++package com.nuvio.app.features.player
++
++/**
++ * Fork (after Nuvio Arc's stream size on the auto-picked stream): what is about to play, shown as
++ * a toast for a moment before the hand-off to Infuse: "Opening in Infuse · 4K · DV · BluRay REMUX
++ * · TrueHD Atmos 7.1 · 14.2 GB". Read from the release file name and the add-on's stream title
++ * (where AIOStreams and Kuiper print the size). Settings → Home Screen → Show Stream Before Infuse.
++ */
++object ForkHandoffCard {
++    const val HOLD_MS = 1_100L
++
++    private val sizeRegex = Regex("""(\d+(?:[.,]\d+)?)\s?(TB|TiB|GB|GiB|MB|MiB)\b""", RegexOption.IGNORE_CASE)
++
++    fun summary(filename: String?, streamTitle: String?): String? {
++        val name = listOfNotNull(filename, streamTitle).joinToString(" ").replace('_', '.')
++        if (name.isBlank()) return null
++        fun has(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(name)
++        val parts = mutableListOf<String>()
++        when {
++            has("""(^|[.\s\-\[(|])(2160p|4k|uhd)([.\s\-\])|]|$)""") -> parts += "4K"
++            has("""1080[pi]""") -> parts += "1080p"
++            has("""720p""") -> parts += "720p"
++        }
++        val dv = has("""(^|[.\s\-|])(dv|dovi|dolby[.\s]?vision)([.\s\-|]|$)""")
++        val hdr = when {
++            has("""hdr10\+|hdr10plus""") -> "HDR10+"
++            has("""(^|[.\s\-|])hdr(10)?([.\s\-|]|$)""") -> "HDR"
++            else -> null
++        }
++        when {
++            dv && hdr != null -> parts += "DV $hdr"
++            dv -> parts += "DV"
++            hdr != null -> parts += hdr
++        }
++        when {
++            has("""remux""") -> parts += if (has("""blu-?ray""")) "BluRay REMUX" else "REMUX"
++            has("""blu-?ray|bdrip|brrip""") -> parts += "BluRay"
++            has("""web-?dl""") -> parts += "WEB-DL"
++            has("""webrip""") -> parts += "WEBRip"
++        }
++        val audio = mutableListOf<String>()
++        when {
++            has("""truehd""") -> audio += "TrueHD"
++            has("""dts-?hd|dts-?x|dts:x""") -> audio += "DTS-HD"
++            has("""ddp|dd\+|e-?ac-?3""") -> audio += "DD+"
++        }
++        if (has("""atmos""")) audio += "Atmos"
++        when {
++            has("""(^|[^\d])7[.\s]1(?!\s?(TB|GB|MB|GiB|MiB))([^\d]|$)""") -> audio += "7.1"
++            has("""(^|[^\d])5[.\s]1(?!\s?(TB|GB|MB|GiB|MiB))([^\d]|$)""") -> audio += "5.1"
++        }
++        if (audio.isNotEmpty()) parts += audio.joinToString(" ")
++        streamTitle?.let { sizeRegex.find(it) }?.let { match ->
++            val unit = match.groupValues[2].uppercase().replace("IB", "B")
++            parts += "${match.groupValues[1].replace(',', '.')} $unit"
++        }
++        return parts.takeIf { it.isNotEmpty() }?.joinToString(" \u00B7 ")
++    }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt
 index e04944305..eae4d88fd 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/InfusePlayback.kt
@@ -976,6 +1041,43 @@ index 89bd6705e..7e5b535ee 100644
  
      if (showHeader) {
          item(key = "header_$sectionKey") {
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/ForkHandoffCardTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/ForkHandoffCardTest.kt
+new file mode 100644
+index 000000000..60d458d4e
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/ForkHandoffCardTest.kt
+@@ -0,0 +1,31 @@
++package com.nuvio.app.features.player
++
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++class ForkHandoffCardTest {
++    @Test
++    fun readsReleaseAndSize() {
++        assertEquals(
++            "4K \u00B7 DV HDR \u00B7 BluRay REMUX \u00B7 TrueHD Atmos 7.1 \u00B7 58.3 GB",
++            ForkHandoffCard.summary(
++                "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.TrueHD.7.1.Atmos-FGT.mkv",
++                "Kuiper 4K | 58.3 GB",
++            ),
++        )
++    }
++
++    @Test
++    fun webAndFiveOne() {
++        assertEquals(
++            "1080p \u00B7 WEB-DL \u00B7 DD+ 5.1 \u00B7 2.1 GB",
++            ForkHandoffCard.summary("The.Bear.S03E01.1080p.WEB-DL.DDP5.1.H.264-NTb.mkv", "💾 2.1 GB"),
++        )
++    }
++
++    @Test
++    fun nothingKnown() {
++        assertNull(ForkHandoffCard.summary(null, "Some stream"))
++    }
++}
 diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/InfusePlaybackTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/InfusePlaybackTest.kt
 index 3d95aebbb..7ac156a62 100644
 --- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/InfusePlaybackTest.kt

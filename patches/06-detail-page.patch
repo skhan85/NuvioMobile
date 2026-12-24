@@ -195,10 +195,19 @@ index fb60cc502..8cf315eb3 100644
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                          showHeader = showHeader,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt
-index 22049b9ab..9fb48f43e 100644
+index 22049b9ab..88ed38631 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt
-@@ -79,6 +79,13 @@ import nuvio.composeapp.generated.resources.sidebar_library
+@@ -25,6 +25,8 @@ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.Add
+ import androidx.compose.material.icons.filled.MoreHoriz
+ import androidx.compose.material.icons.filled.Shuffle
++import androidx.compose.material.icons.filled.Notifications
++import androidx.compose.material.icons.filled.NotificationsOff
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+@@ -79,6 +81,13 @@ import nuvio.composeapp.generated.resources.sidebar_library
  import nuvio.composeapp.generated.resources.streams_open_external_player
  import org.jetbrains.compose.resources.stringResource
  import com.nuvio.app.core.ui.glass.ambientLiquidGlass
@@ -212,7 +221,7 @@ index 22049b9ab..9fb48f43e 100644
  import com.nuvio.app.core.ui.glass.isAmbientLiquidGlassActive
  
  data class DetailSecondaryAction(
-@@ -372,6 +379,7 @@ fun DetailActions(
+@@ -372,6 +381,7 @@ fun DetailActions(
      iconActionRow: Boolean = false,
      userRating: Int? = null,
      onRateClick: (() -> Unit)? = null,
@@ -220,29 +229,68 @@ index 22049b9ab..9fb48f43e 100644
  ) {
      val actionSet = detailActionSet(
          isSaved = isSaved,
-@@ -388,7 +396,9 @@ fun DetailActions(
+@@ -388,7 +398,13 @@ fun DetailActions(
      val shuffleAction = actionSet.shuffle
      val watchedAction = actionSet.watched
      val saveAction = actionSet.save
 -    val iconActions = actionSet.icons
 +    // Fork: Like / Not interested, for Home's recommendations.
 +    val feedbackAction = forkFeedback?.let { rememberForkFeedbackAction(it) }
-+    val iconActions = actionSet.icons + listOfNotNull(feedbackAction)
++    // Fork: the new-episode alerts bell on a show (ForkShowBell).
++    val bellAction = forkFeedback
++        ?.takeIf { com.nuvio.app.features.notifications.isSeriesLibraryType(it.type) }
++        ?.let { rememberForkBellAction(it, inLibrary = isSaved) }
++    val iconActions = actionSet.icons + listOfNotNull(feedbackAction, bellAction)
      DetailActionButtons(
          playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
          playEnabled = playEnabled,
-@@ -399,6 +409,7 @@ fun DetailActions(
+@@ -399,6 +415,8 @@ fun DetailActions(
              if (!shuffleEnabled) shuffleAction?.let(::add)
              add(watchedAction)
              add(saveAction)
 +            feedbackAction?.let(::add)
++            bellAction?.let(::add)
          },
          isTablet = isTablet,
          onPlayClick = onPlayClick,
-@@ -409,6 +420,62 @@ fun DetailActions(
+@@ -409,6 +427,96 @@ fun DetailActions(
      )
  }
  
++/**
++ * Fork (after Nuvio One M): a bell on a show's page for its new-episode alerts. On by default for
++ * Library shows while alerts are on (Settings → Notifications); a tap turns them off for this
++ * show, or on for a show outside the Library. With alerts off app-wide, a tap turns them on.
++ */
++@Composable
++private fun rememberForkBellAction(target: ForkFeedbackTarget, inLibrary: Boolean): DetailSecondaryAction {
++    val repository = com.nuvio.app.features.notifications.EpisodeReleaseNotificationsRepository
++    val bell = com.nuvio.app.features.notifications.ForkShowBell
++    val alerts by remember {
++        repository.ensureLoaded()
++        repository.uiState
++    }.collectAsStateWithLifecycle()
++    val muted by remember { bell.ensureLoaded(); bell.muted }.collectAsStateWithLifecycle()
++    val extra by bell.extra.collectAsStateWithLifecycle()
++    val key = bell.key(target.type, target.id)
++    val isOn = alerts.isEnabled && if (inLibrary) key !in muted else key in extra
++    return DetailSecondaryAction(
++        label = if (isOn) "Alerts On" else "Alerts Off",
++        icon = if (isOn) Icons.Default.Notifications else Icons.Default.NotificationsOff,
++        isActive = isOn,
++        onClick = {
++            val turnOn = !isOn
++            bell.set(target.type, target.id, inLibrary = inLibrary, on = turnOn)
++            if (turnOn && !alerts.isEnabled) repository.setEnabled(true)
++            repository.onShowBellChanged()
++            com.nuvio.app.core.ui.NuvioToastController.show(
++                if (turnOn) "You'll be told when a new episode of ${target.name} is out"
++                else "No new-episode alerts for ${target.name}",
++            )
++        },
++    )
++}
++
 +/** Fork: the title the Like / Not interested button rates. */
 +data class ForkFeedbackTarget(val id: String, val name: String, val type: String)
 +
@@ -302,7 +350,7 @@ index 22049b9ab..9fb48f43e 100644
  private class DetailActionSet(
      val shuffle: DetailSecondaryAction?,
      val watched: DetailSecondaryAction,
-@@ -725,6 +792,8 @@ private fun PlayButton(
+@@ -725,6 +833,8 @@ private fun PlayButton(
      onPlayLongClick: (() -> Unit)?,
      modifier: Modifier = Modifier,
  ) {
@@ -311,7 +359,7 @@ index 22049b9ab..9fb48f43e 100644
          Surface(
              modifier = modifier
                  .height(buttonHeight)
-@@ -732,14 +801,22 @@ private fun PlayButton(
+@@ -732,14 +842,22 @@ private fun PlayButton(
                      if (playEnabled) {
                          Modifier
                              .clip(playShape)

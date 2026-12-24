@@ -140,7 +140,7 @@ index 66149e254..591fcf0c5 100644
              }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index 8b334221e..02b2652bc 100644
+index 8b334221e..dbe43ca63 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 @@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.CheckCircle
@@ -250,7 +250,29 @@ index 8b334221e..02b2652bc 100644
              return when (
                  val intentResult = ExternalPlayerPlatform.buildIntent(
                      request = enrichedRequest,
-@@ -1772,6 +1813,40 @@ internal fun MainAppContent(
+@@ -1024,6 +1065,21 @@ internal fun MainAppContent(
+                 )
+             ) {
+                 is ExternalPlayerIntentResult.Success -> {
++                    // Fork: say what is about to play first (ForkHandoffCard).
++                    if (com.nuvio.app.features.home.ForkHomeSettings.handoffCard.value) {
++                        com.nuvio.app.features.player.ForkHandoffCard.summary(
++                            filename = launch.sourceFilename ?: launch.torrentFilename,
++                            streamTitle = launch.streamTitle,
++                        )?.let { summary ->
++                            val player = if (playerSettingsUiState.externalPlayerId.equals("infuse", ignoreCase = true)) {
++                                "Infuse"
++                            } else {
++                                "your player"
++                            }
++                            NuvioToastController.show("Opening in $player \u00B7 $summary", durationMillis = 3_000L)
++                            kotlinx.coroutines.delay(com.nuvio.app.features.player.ForkHandoffCard.HOLD_MS)
++                        }
++                    }
+                     val launched = launchExternalPlayer(intentResult)
+                     if (!launched) {
+                         NuvioToastController.show(externalPlayerFailedText)
+@@ -1772,6 +1828,40 @@ internal fun MainAppContent(
                              AppTabActions(
                                  onCatalogClick = onCatalogClick,
                                  onPosterClick = navController::openPreview,
@@ -291,7 +313,7 @@ index 8b334221e..02b2652bc 100644
                                  onPosterLongClick = { meta ->
                                      openPosterActions(PosterActionTarget(preview = meta))
                                  },
-@@ -2233,6 +2308,11 @@ internal fun MainAppContent(
+@@ -2233,6 +2323,11 @@ internal fun MainAppContent(
                          item = preview,
                          fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                      )
@@ -303,7 +325,7 @@ index 8b334221e..02b2652bc 100644
                      val removesFromLibrary = isSaved
                      val libraryItem = posterActionTarget.libraryItem
                          ?: preview.toLibraryItem(savedAtEpochMs = 0L)
-@@ -2251,11 +2331,16 @@ internal fun MainAppContent(
+@@ -2251,11 +2346,16 @@ internal fun MainAppContent(
                          anchor = selectedPosterAnchor,
                          actions = listOf(
                              PosterZoomOverlayAction(
@@ -325,7 +347,7 @@ index 8b334221e..02b2652bc 100644
                                  },
                                  isDestructive = removesFromLibrary,
                                  exitAnimation = if (removesFromLibrary && !isRemoteLibrarySource) {
-@@ -2619,6 +2704,45 @@ internal fun MainAppContent(
+@@ -2619,6 +2719,45 @@ internal fun MainAppContent(
                      .zIndex(15f),
              )
  

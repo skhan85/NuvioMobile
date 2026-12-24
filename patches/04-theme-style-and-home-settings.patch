@@ -137,10 +137,10 @@ index 926a21869..6434121dd 100644
      CompositionLocalProvider(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
 new file mode 100644
-index 000000000..d7bd33953
+index 000000000..51d5981c4
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeSettings.kt
-@@ -0,0 +1,221 @@
+@@ -0,0 +1,243 @@
 +package com.nuvio.app.features.home
 +
 +import kotlinx.coroutines.flow.MutableStateFlow
@@ -210,6 +210,8 @@ index 000000000..d7bd33953
 +        _comingSoon.value = ForkHomeSettingsStorage.loadForkString("fork_coming_soon")?.toBooleanStrictOrNull() ?: true
 +        _playSomething.value = ForkHomeSettingsStorage.loadForkString("fork_play_something")?.toBooleanStrictOrNull() ?: true
 +        _tidyContinueWatching.value = ForkHomeSettingsStorage.loadForkString("fork_cw_tidy")?.toBooleanStrictOrNull() ?: true
++        _newEpisodesRow.value = ForkHomeSettingsStorage.loadForkString("fork_new_episodes_row")?.toBooleanStrictOrNull() ?: true
++        _handoffCard.value = ForkHomeSettingsStorage.loadForkString("fork_handoff_card")?.toBooleanStrictOrNull() ?: true
 +        _stillWatchingOffProfiles.value = ForkHomeSettingsStorage.loadStillWatchingOffProfiles()
 +            ?.split(',')
 +            ?.mapNotNull { it.trim().toIntOrNull() }
@@ -258,6 +260,26 @@ index 000000000..d7bd33953
 +        ensureLoaded()
 +        _tidyContinueWatching.value = enabled
 +        ForkHomeSettingsStorage.saveForkString("fork_cw_tidy", enabled.toString())
++    }
++
++    private val _newEpisodesRow = MutableStateFlow(true)
++    /** Fork: the New Episodes row on Home (ForkNewEpisodes). */
++    val newEpisodesRow: StateFlow<Boolean> = _newEpisodesRow.asStateFlow()
++
++    fun setNewEpisodesRow(enabled: Boolean) {
++        ensureLoaded()
++        _newEpisodesRow.value = enabled
++        ForkHomeSettingsStorage.saveForkString("fork_new_episodes_row", enabled.toString())
++    }
++
++    private val _handoffCard = MutableStateFlow(true)
++    /** Fork: the stream card shown before the hand-off to Infuse (ForkHandoffCard). */
++    val handoffCard: StateFlow<Boolean> = _handoffCard.asStateFlow()
++
++    fun setHandoffCard(enabled: Boolean) {
++        ensureLoaded()
++        _handoffCard.value = enabled
++        ForkHomeSettingsStorage.saveForkString("fork_handoff_card", enabled.toString())
 +    }
 +
 +    private val _cardBadges = MutableStateFlow(true)
@@ -482,7 +504,7 @@ index 000000000..cca311c67
 +    return ForkHomeSettings.styleFor(com.nuvio.app.features.profiles.ProfileRepository.state.value.activeProfile?.profileIndex ?: 1)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
-index a46f2683a..79081bfcb 100644
+index a46f2683a..6120ed570 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/HomescreenSettingsPage.kt
 @@ -46,6 +46,10 @@ import com.nuvio.app.features.home.HomeCatalogSettingsItem
@@ -504,7 +526,7 @@ index a46f2683a..79081bfcb 100644
  import org.jetbrains.compose.resources.stringResource
  import sh.calvin.reorderable.ReorderableCollectionItemScope
  import sh.calvin.reorderable.ReorderableItem
-@@ -230,6 +233,154 @@ internal fun LazyListScope.catalogsSettingsContent(
+@@ -230,6 +233,172 @@ internal fun LazyListScope.catalogsSettingsContent(
              selectedHeroSourceCount = items.count { it.heroSourceEnabled },
          )
      }
@@ -651,6 +673,24 @@ index a46f2683a..79081bfcb 100644
 +                        checked = forkTidyContinueWatching,
 +                        isTablet = isTablet,
 +                        onCheckedChange = ForkHomeSettings::setTidyContinueWatching,
++                    )
++                    val forkNewEpisodesRow by ForkHomeSettings.newEpisodesRow.collectAsStateWithLifecycle()
++                    SettingsGroupDivider(isTablet = isTablet)
++                    SettingsSwitchRow(
++                        title = "New Episodes Row",
++                        description = "Shows you follow with an episode out this week, newest first, above the Top 10 rows",
++                        checked = forkNewEpisodesRow,
++                        isTablet = isTablet,
++                        onCheckedChange = ForkHomeSettings::setNewEpisodesRow,
++                    )
++                    val forkHandoffCard by ForkHomeSettings.handoffCard.collectAsStateWithLifecycle()
++                    SettingsGroupDivider(isTablet = isTablet)
++                    SettingsSwitchRow(
++                        title = "Show Stream Before Infuse",
++                        description = "A moment's note with the quality, audio and size of what is about to play",
++                        checked = forkHandoffCard,
++                        isTablet = isTablet,
++                        onCheckedChange = ForkHomeSettings::setHandoffCard,
 +                    )
 +                }
 +            }

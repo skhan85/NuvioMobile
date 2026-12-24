@@ -1394,6 +1394,55 @@ index 000000000..80665f65c
 +        },
 +    )
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNewEpisodes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNewEpisodes.kt
+new file mode 100644
+index 000000000..a9f56739e
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkNewEpisodes.kt
+@@ -0,0 +1,43 @@
++package com.nuvio.app.features.home
++
++import com.nuvio.app.features.calendar.CalendarUiState
++import com.nuvio.app.features.catalog.CatalogTarget
++
++/**
++ * Fork: a New Episodes row on Home (after Nuvio One M): shows from the calendar (your Library and
++ * what you're watching) with an episode out in the last week, today's once it has aired, newest
++ * first, one card per show. Settings → Home Screen → New Episodes Row turns it off.
++ */
++object ForkNewEpisodes {
++    const val KEY = "fork_new_episodes"
++    private const val DAYS = 7
++
++    fun section(state: CalendarUiState, nowEpochMs: Long): HomeCatalogSection? {
++        val seen = HashSet<String>()
++        val items = (0..DAYS).flatMap { offset ->
++            state.daysByDate[state.today - offset]?.entries.orEmpty()
++                .filter { it.releasedAt <= nowEpochMs }
++                .sortedByDescending { it.releasedAt }
++        }.filter { seen.add(it.contentId) }
++            .map { entry ->
++                MetaPreview(
++                    id = entry.contentId,
++                    type = entry.contentType,
++                    name = entry.name,
++                    poster = entry.poster,
++                    banner = entry.background,
++                )
++            }
++        if (items.isEmpty()) return null
++        return HomeCatalogSection(
++            key = KEY,
++            title = "New Episodes",
++            subtitle = "",
++            addonName = "Calendar",
++            target = CatalogTarget.Addon(manifestUrl = "", contentType = "series", catalogId = KEY),
++            items = items,
++            availableItemCount = items.size,
++            hasMore = false,
++        )
++    }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkPlaySomething.kt
 new file mode 100644
 index 000000000..236d539da
@@ -1646,7 +1695,7 @@ index ffa01626a..6b3354fd4 100644
          val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
          preloadedSnapshot = HomeSnapshotStore.load(profileKey)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index bcfe83cf1..fe68c697a 100644
+index bcfe83cf1..a3a17b13c 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 @@ -1,12 +1,18 @@
@@ -1721,7 +1770,34 @@ index bcfe83cf1..fe68c697a 100644
      LaunchedEffect(activeProfileId, continueWatchingListState) {
          snapshotFlow { continueWatchingListState.isScrollInProgress }.collect { isScrolling ->
              if (isScrolling) hasUserScrolledContinueWatching = true
-@@ -665,12 +717,38 @@ fun HomeScreen(
+@@ -593,6 +645,26 @@ fun HomeScreen(
+         delay(PREMIERE_REFRESH_DELAY_MS)
+         CalendarRepository.premiereRefreshIds.collect { ids -> CalendarRepository.refresh(ids) }
+     }
++    // Fork: the New Episodes row (ForkNewEpisodes), from the calendar's last week.
++    val forkNewEpisodesEnabled by remember {
++        ForkHomeSettings.ensureLoaded()
++        ForkHomeSettings.newEpisodesRow
++    }.collectAsStateWithLifecycle()
++    androidx.compose.runtime.LaunchedEffect(forkNewEpisodesEnabled, activeProfileId) {
++        if (forkNewEpisodesEnabled) {
++            CalendarRepository.ensureSourcesLoaded()
++            // Only shows whose schedule is due are fetched again.
++            CalendarRepository.refresh()
++        }
++    }
++    val forkCalendarState by CalendarRepository.uiState.collectAsStateWithLifecycle()
++    val forkNewEpisodesSection = remember(forkCalendarState, forkNewEpisodesEnabled) {
++        if (forkNewEpisodesEnabled) {
++            ForkNewEpisodes.section(forkCalendarState, WatchProgressClock.nowEpochMs())
++        } else {
++            null
++        }
++    }
+ 
+     val cwPosterPattern by remember {
+         val repo = com.nuvio.app.core.poster.CustomPosterUrlRepository
+@@ -665,12 +737,38 @@ fun HomeScreen(
      val shuffledContinueWatchingItems = remember(rawShuffledContinueWatchingItems, cwPosterPattern) {
          rawShuffledContinueWatchingItems.withCustomPosterUrls(cwPosterPattern)
      }
@@ -1761,7 +1837,7 @@ index bcfe83cf1..fe68c697a 100644
              mode = continueWatchingPreferences.sortMode,
          )
      }
-@@ -1020,9 +1098,12 @@ fun HomeScreen(
+@@ -1020,9 +1118,12 @@ fun HomeScreen(
      val collectionsMap = remember(visibleCollections) {
          visibleCollections.associateBy { "collection_${it.id}" }
      }
@@ -1776,7 +1852,7 @@ index bcfe83cf1..fe68c697a 100644
      val enabledHomeItems = remember(homeSettingsUiState.items) {
          homeSettingsUiState.items.filter { it.enabled }
      }
-@@ -1136,9 +1217,16 @@ fun HomeScreen(
+@@ -1136,9 +1237,16 @@ fun HomeScreen(
              { url -> activeHeroArtworkUrl = url }
          }
  
@@ -1795,7 +1871,7 @@ index bcfe83cf1..fe68c697a 100644
                  horizontalPadding = 0.dp,
                  topPadding = if (showHeroSlot) 0.dp else null,
                  listState = homeListState,
-@@ -1195,6 +1283,22 @@ fun HomeScreen(
+@@ -1195,6 +1303,22 @@ fun HomeScreen(
                      }
                  }
  
@@ -1818,14 +1894,15 @@ index bcfe83cf1..fe68c697a 100644
                  when {
                      isInitialHomeContentLoading -> {
                          homeContinueWatchingSections(
-@@ -1323,6 +1427,49 @@ fun HomeScreen(
+@@ -1323,6 +1447,50 @@ fun HomeScreen(
                          disintegrationRequest = continueWatchingDisintegrationRequest,
                          )
  
 +                        // Fork: Netflix order — today's top shows, then "Because you watched",
 +                        // then today's top movies and what's trending, then the add-on rows.
 +                        val forkTrendingRows = forkTrending
-+                        val forkRowsInOrder = listOfNotNull(forkTrendingRows?.topShows) +
++                        val forkRowsInOrder = listOfNotNull(forkNewEpisodesSection) +
++                            listOfNotNull(forkTrendingRows?.topShows) +
 +                            forkRows +
 +                            listOfNotNull(forkTrendingRows?.topMovies) // Fork: no Trending Now row (Trending / New covers it)
 +                        // Fork: "Hide unreleased content" covers the Top 10 / Because-you-watched rows too.
@@ -1868,7 +1945,7 @@ index bcfe83cf1..fe68c697a 100644
                          keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                              val settingsItem = keyedSettingsItem.value
                              if (settingsItem.isCollection) {
-@@ -1364,6 +1511,9 @@ fun HomeScreen(
+@@ -1364,6 +1532,9 @@ fun HomeScreen(
                      }
                  }
              }
@@ -1878,7 +1955,7 @@ index bcfe83cf1..fe68c697a 100644
          }
      }
  }
-@@ -2016,6 +2166,19 @@ internal fun buildHomeContinueWatchingItems(
+@@ -2016,6 +2187,19 @@ internal fun buildHomeContinueWatchingItems(
              val key = candidate.item.parentMetaId.ifBlank { candidate.item.videoId }
              seen.add(key)
          }
@@ -1912,7 +1989,7 @@ index a6269454f..333325a1a 100644
 +    item.isUnreleased(todayIsoDate, nowEpochMs) || CinemaOnlyReleases.isCinemaOnly(item, todayIsoDate)
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
-index 7768bc57d..4ae33821a 100644
+index 7768bc57d..0afc65ab0 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationsRepository.kt
 @@ -59,6 +59,9 @@ object EpisodeReleaseNotificationsRepository {
@@ -1949,7 +2026,50 @@ index 7768bc57d..4ae33821a 100644
                  }
              }
          }
-@@ -345,6 +357,26 @@ object EpisodeReleaseNotificationsRepository {
+@@ -87,6 +99,13 @@ object EpisodeReleaseNotificationsRepository {
+         refreshRequests.trySend(Unit)
+     }
+ 
++    /** Fork: a bell on a show's page moved (ForkShowBell): follow the change now. */
++    fun onShowBellChanged() {
++        if (!hasLoaded) return
++        if (reconcileTrackedShows(LibraryRepository.uiState.value)) persist()
++        if (_uiState.value.isEnabled) requestRefresh()
++    }
++
+     fun ensureLoaded() {
+         if (hasLoaded) return
+         loadFromDisk()
+@@ -327,8 +346,12 @@ object EpisodeReleaseNotificationsRepository {
+         val seriesItems = state.items.filter { item -> isSeriesLibraryType(item.type) }
+         val nextTrackedShows = linkedMapOf<String, TrackedFollowedShow>()
+ 
++        // Fork: the show-page bell turns a Library show off, or a show outside it on (ForkShowBell).
++        ForkShowBell.ensureLoaded()
++        val bellMuted = ForkShowBell.muted.value
+         seriesItems.forEach { item ->
+             val key = buildTrackedShowKey(item.type, item.id)
++            if (key in bellMuted) return@forEach
+             nextTrackedShows[key] = trackedShowsByKey[key]
+                 ?: TrackedFollowedShow(
+                     contentId = item.id,
+@@ -336,6 +359,15 @@ object EpisodeReleaseNotificationsRepository {
+                     followedOnIsoDate = inferFollowedOnIsoDate(item),
+                 )
+         }
++        ForkShowBell.extra.value.forEach { (key, followedOn) ->
++            if (key in nextTrackedShows) return@forEach
++            nextTrackedShows[key] = trackedShowsByKey[key]
++                ?: TrackedFollowedShow(
++                    contentId = key.substringAfter(':'),
++                    contentType = key.substringBefore(':'),
++                    followedOnIsoDate = followedOn,
++                )
++        }
+ 
+         val changed = nextTrackedShows != trackedShowsByKey
+         if (changed) {
+@@ -345,6 +377,26 @@ object EpisodeReleaseNotificationsRepository {
          return changed
      }
  
@@ -1976,7 +2096,7 @@ index 7768bc57d..4ae33821a 100644
      private fun inferFollowedOnIsoDate(item: LibraryItem): String {
          if (item.savedAtEpochMs >= MinReasonableSavedAtEpochMs) {
              return EpisodeReleaseNotificationsClock.isoDateFromEpochMs(item.savedAtEpochMs)
-@@ -393,7 +425,11 @@ object EpisodeReleaseNotificationsRepository {
+@@ -393,7 +445,11 @@ object EpisodeReleaseNotificationsRepository {
                  errorMessage = null,
              )
  
@@ -1989,7 +2109,7 @@ index 7768bc57d..4ae33821a 100644
                  runCatching { EpisodeReleaseNotificationPlatform.clearScheduledEpisodeReleaseNotifications() }
                  _uiState.value = _uiState.value.copy(
                      isLoading = false,
-@@ -425,8 +461,7 @@ object EpisodeReleaseNotificationsRepository {
+@@ -425,8 +481,7 @@ object EpisodeReleaseNotificationsRepository {
              cachedRequestsByShowKey = requestsByShowKey
              persist()
  
@@ -1999,3 +2119,79 @@ index 7768bc57d..4ae33821a 100644
                  .distinctBy(EpisodeReleaseNotificationRequest::requestId)
                  .sortedBy(EpisodeReleaseNotificationRequest::releaseDateIso)
  
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/ForkShowBell.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/ForkShowBell.kt
+new file mode 100644
+index 000000000..731caa6c1
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/notifications/ForkShowBell.kt
+@@ -0,0 +1,70 @@
++package com.nuvio.app.features.notifications
++
++import com.nuvio.app.features.home.ForkHomeSettingsStorage
++import com.nuvio.app.features.watchprogress.CurrentDateProvider
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++
++/**
++ * Fork: the bell on a show's page (after Nuvio One M). New-episode alerts normally cover every
++ * show in the Library; the bell turns them off for one of those shows, or on for a show that
++ * isn't in the Library. Kept on this device ("fork_bell_muted", "fork_bell_extra").
++ */
++object ForkShowBell {
++    private val _muted = MutableStateFlow<Set<String>>(emptySet())
++    /** Show keys (`series:<id>`) whose alerts are off although they are in the Library. */
++    val muted: StateFlow<Set<String>> = _muted.asStateFlow()
++
++    private val _extra = MutableStateFlow<Map<String, String>>(emptyMap())
++    /** Show keys followed by bell only, with the day the bell was turned on. */
++    val extra: StateFlow<Map<String, String>> = _extra.asStateFlow()
++
++    private var loaded = false
++
++    fun ensureLoaded() {
++        if (loaded) return
++        loaded = true
++        _muted.value = ForkHomeSettingsStorage.loadForkString("fork_bell_muted")
++            ?.split('\n')?.map(String::trim)?.filter(String::isNotEmpty)?.toSet()
++            ?: emptySet()
++        _extra.value = ForkHomeSettingsStorage.loadForkString("fork_bell_extra")
++            ?.split('\n')
++            ?.mapNotNull { line ->
++                val key = line.substringBefore('|').trim()
++                val day = line.substringAfter('|', "").trim()
++                if (key.isEmpty()) null else key to day.ifEmpty { CurrentDateProvider.todayIsoDate() }
++            }
++            ?.toMap()
++            ?: emptyMap()
++    }
++
++    fun key(type: String, id: String): String = buildTrackedShowKey(type, id)
++
++    fun isOn(type: String, id: String, inLibrary: Boolean, alertsEnabled: Boolean): Boolean {
++        ensureLoaded()
++        if (!alertsEnabled) return false
++        val key = key(type, id)
++        return if (inLibrary) key !in _muted.value else key in _extra.value
++    }
++
++    /** Turns this show's alerts on or off. */
++    fun set(type: String, id: String, inLibrary: Boolean, on: Boolean) {
++        ensureLoaded()
++        val key = key(type, id)
++        if (on) {
++            _muted.value = _muted.value - key
++            if (!inLibrary && key !in _extra.value) {
++                _extra.value = _extra.value + (key to CurrentDateProvider.todayIsoDate())
++            }
++        } else {
++            if (inLibrary) _muted.value = _muted.value + key
++            _extra.value = _extra.value - key
++        }
++        ForkHomeSettingsStorage.saveForkString("fork_bell_muted", _muted.value.joinToString("\n"))
++        ForkHomeSettingsStorage.saveForkString(
++            "fork_bell_extra",
++            _extra.value.entries.joinToString("\n") { (k, day) -> "$k|$day" },
++        )
++    }
++}
