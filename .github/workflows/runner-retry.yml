@@ -1,7 +1,8 @@
 name: Retry Runner Allocation Timeout
 
 # Automatically retries the build job if GitHub Actions hosted macOS runner pool
-# times out before allocating a runner ("The job was not acquired by Runner of type hosted").
+# times out before allocating a runner ("The job was not acquired by Runner of type hosted"),
+# and re-runs the Kotlin check when a download broke on GitHub's side (up to twice).
 # GitHub can have no Xcode 27 Mac free for hours (Dec 14: none from about 3 pm to 7 pm Toronto),
 # and the app needs Xcode 27, so a regular Mac is no fallback. Keep retrying about every half
 # hour (15 min waiting here + GitHub's 15 min queue) for up to 8 hours after the run started.
@@ -76,6 +77,24 @@ jobs:
                 exit 0
               fi
               echo "Retrying failed jobs for run ${RUN_ID}..."
+              gh run rerun "${RUN_ID}" --failed --repo "${GITHUB_REPOSITORY}"
+              exit 0
+            fi
+          fi
+          # A download that broke on GitHub's side (Dec 24: the Android NDK arrived as a broken zip)
+          # fails "Verify patches and compile Kotlin" before anything is compiled. Re-run it after
+          # 5 minutes, at most twice per run. Real patch conflicts and Kotlin errors never match.
+          verify_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" --jq '.jobs[] | select(.name == "Verify patches and compile Kotlin" and .conclusion == "failure") | .id' 2>/dev/null || true)"
+          if [[ -n "${verify_id}" ]]; then
+            transient='Failed to install the following SDK components|Archive is not a ZIP archive|Error reading Zip content|Could not (GET|HEAD) |Received status code (429|5[0-9][0-9])|Connection reset|Read timed out|Connect timed out|Temporary failure in name resolution|RPC failed|early EOF|unexpected disconnect|Remote host terminated the handshake'
+            if gh api "repos/${GITHUB_REPOSITORY}/actions/jobs/${verify_id}/logs" 2>/dev/null \
+                | grep -v $'\e\[36;1m' | grep -qE "${transient}"; then
+              if (( ATTEMPT > 2 )); then
+                echo "::warning::Verify failed on a download again after ${ATTEMPT} attempts; not retrying run ${RUN_ID}."
+                exit 0
+              fi
+              echo "Verify failed on a download, not on the code (attempt ${ATTEMPT}). Re-running in 5 minutes..."
+              sleep 300
               gh run rerun "${RUN_ID}" --failed --repo "${GITHUB_REPOSITORY}"
               exit 0
             fi
