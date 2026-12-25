@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
-index da95edfac..226d29c64 100644
+index da95edfac..5f6aac488 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
 @@ -1,5 +1,9 @@
@@ -23,7 +23,7 @@ index da95edfac..226d29c64 100644
          val language = normalizeTmdbLanguage(settings.language)
          val normalizedSourceType = normalizeEntitySourceType(sourceType)
          val cacheKey = "${entityKind.routeValue}:$entityId:$normalizedSourceType:$language"
-@@ -1305,6 +1311,271 @@ object TmdbMetadataService {
+@@ -1305,6 +1311,285 @@ object TmdbMetadataService {
          )
      }
  
@@ -250,6 +250,20 @@ index da95edfac..226d29c64 100644
 +            }
 +    }
 +
++    /**
++     * Fork: a title's name from TMDB, for watched entries synced in with only their id as the name
++     * (Trakt history and other trackers), so a row never reads "Because you watched tt32557122".
++     */
++    suspend fun forkTitleName(id: String, type: String): String? {
++        val mediaType = if (type.equals("series", true) || type.equals("tv", true)) "tv" else "movie"
++        val tmdbId = runCatching { TmdbService.ensureTmdbId(id, mediaType) }.getOrNull()
++            ?.toIntOrNull() ?: return null
++        val language = normalizeTmdbLanguage(TmdbSettingsRepository.snapshot().language)
++        val named = fetch<ForkTmdbName>(endpoint = "$mediaType/$tmdbId", query = mapOf("language" to language))
++            ?: return null
++        return (named.title ?: named.name)?.trim()?.takeIf { it.isNotEmpty() }
++    }
++
 +    suspend fun forkAgeRating(id: String, type: String): String? {
 +        val mediaType = if (type.equals("series", true) || type.equals("tv", true)) "tv" else "movie"
 +        val tmdbId = runCatching { TmdbService.ensureTmdbId(id, mediaType) }.getOrNull()
@@ -295,7 +309,7 @@ index da95edfac..226d29c64 100644
      private suspend fun fetchMoreLikeThis(
          tmdbId: Int,
          mediaType: String,
-@@ -1347,6 +1618,7 @@ object TmdbMetadataService {
+@@ -1347,6 +1632,7 @@ object TmdbMetadataService {
                      releaseInfo = (recommendation.releaseDate ?: recommendation.firstAirDate)?.take(4),
                      rawReleaseDate = recommendation.releaseDate ?: recommendation.firstAirDate,
                      imdbRating = recommendation.voteAverage?.formatRating(),
@@ -303,7 +317,7 @@ index da95edfac..226d29c64 100644
                  )
              }
  
-@@ -2142,6 +2414,48 @@ private data class TmdbReleaseDate(
+@@ -2142,6 +2428,54 @@ private data class TmdbReleaseDate(
      val certification: String? = null,
  )
  
@@ -316,6 +330,12 @@ index da95edfac..226d29c64 100644
 +private data class ForkTmdbMovieReleases(
 +    @SerialName("original_language") val originalLanguage: String? = null,
 +    @SerialName("release_dates") val releaseDates: ForkTmdbReleases? = null,
++)
++
++@Serializable
++private data class ForkTmdbName(
++    val title: String? = null,
++    val name: String? = null,
 +)
 +
 +@Serializable
@@ -352,7 +372,7 @@ index da95edfac..226d29c64 100644
  @Serializable
  private data class TmdbTvContentRatingsResponse(
      val results: List<TmdbTvContentRating> = emptyList(),
-@@ -2187,6 +2501,8 @@ private data class TmdbRecommendationItem(
+@@ -2187,6 +2521,8 @@ private data class TmdbRecommendationItem(
      @SerialName("first_air_date") val firstAirDate: String? = null,
      @SerialName("vote_average") val voteAverage: Double? = null,
      @SerialName("media_type") val mediaType: String? = null,
@@ -361,7 +381,7 @@ index da95edfac..226d29c64 100644
  )
  
  @Serializable
-@@ -2390,3 +2706,32 @@ private fun originalImagePath(images: List<TmdbImage>?, originalLanguage: String
+@@ -2390,3 +2726,32 @@ private fun originalImagePath(images: List<TmdbImage>?, originalLanguage: String
          ?.filePath
          ?.trim()
  }

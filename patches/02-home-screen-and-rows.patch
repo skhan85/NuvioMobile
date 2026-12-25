@@ -315,10 +315,10 @@ index 000000000..41e3319f4
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
 new file mode 100644
-index 000000000..5e1c8ac16
+index 000000000..5db6fb85f
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/ForkHomeRows.kt
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,247 @@
 +package com.nuvio.app.features.home
 +
 +import com.nuvio.app.features.catalog.CatalogTarget
@@ -337,6 +337,9 @@ index 000000000..5e1c8ac16
 + */
 +object ForkHomeRows {
 +    const val BECAUSE_KEY_PREFIX = "fork.because."
++
++    /** Fork: a watched entry's "name" that is really an id (tt123…, tmdb:…, bare digits). */
++    private val ID_LIKE_NAME = Regex("^(tt\\d+|tmdb:\\S+|\\d+)$")
 +
 +    private val mutex = Mutex()
 +    private var becauseSignature: String? = null
@@ -379,9 +382,23 @@ index 000000000..5e1c8ac16
 +        }
 +
 +        class Anchor(val id: String, val name: String, val type: String, val title: String)
++        // Fork: entries synced from Trakt and other trackers can carry the id as their name
++        // ("tt32557122"); ask TMDB for the real name, and leave the name out if it can't say.
++        suspend fun shownName(id: String, name: String, type: String): String? {
++            val trimmed = name.trim()
++            val looksLikeId = trimmed.isEmpty() || trimmed == id || ID_LIKE_NAME.matches(trimmed)
++            if (!looksLikeId) return trimmed
++            return runCatching { TmdbMetadataService.forkTitleName(id, type) }.getOrNull()
++        }
 +        val anchors = listOfNotNull(
-+            likedSeed?.let { Anchor(it.id, it.name, it.type, "Because you liked ${it.name}") },
-+        ) + seeds.map { Anchor(it.id, it.name, it.type, "Because you watched ${it.name}") }
++            likedSeed?.let { seed ->
++                val shown = shownName(seed.id, seed.name, seed.type)
++                Anchor(seed.id, shown ?: seed.name, seed.type, shown?.let { "Because you liked $it" } ?: "Because you liked this")
++            },
++        ) + seeds.map { seed ->
++            val shown = shownName(seed.id, seed.name, seed.type)
++            Anchor(seed.id, shown ?: seed.name, seed.type, shown?.let { "Because you watched $it" } ?: "More like what you watched")
++        }
 +
 +        val seenIds = watched.map { it.id }.toSet()
 +        val seenNames = watched.map { it.name.trim().lowercase() }.toSet()
