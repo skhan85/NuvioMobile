@@ -132,10 +132,10 @@ index 8ddf1adaa..848609e5e 100644
  
      fun isEpisodeWatched(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
-index 3e2439b02..df5c1e1ad 100644
+index 676f8a166..b052914f2 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
-@@ -1258,8 +1258,9 @@ object WatchProgressRepository {
+@@ -1263,8 +1263,9 @@ object WatchProgressRepository {
          if (videoIds.isEmpty()) return
  
          activeProgressProvider()?.let { provider ->
