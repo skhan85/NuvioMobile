@@ -15,7 +15,7 @@ the patches apply in any order. `BASE` is the Enhanced commit they were made aga
 | `07-tmdb-lookups` | tmdb/TmdbMetadataService | Trending / kids popular lists, Coming Soon (streaming dates), recommendations, age ratings, card freshness and original language, studio logos, studio pages without TMDB enrichment, cinema-only release checks |
 | `08-tracking-and-watched-fixes` | watched/, watching/, watchprogress/ | TMDB catalog watched badge, large-series watched freeze fix |
 | `09-profiles` | profiles/ | "Who's watching" polish (greeting, Kids tag, last-used ring) |
-| `10-app-shell-and-settings` | MainAppContent, AppShellComponents, Advanced settings | Wiring for the above (Infuse launch, Remind Me, studio tiles on the Home tab), clear image cache |
+| `10-app-shell-and-settings` | MainAppContent, AppShellComponents, Advanced settings, iosFull AppFeaturePolicy | Wiring for the above (Infuse launch, Remind Me, studio tiles on the Home tab), clear image cache, upstream's in-app update banner turned off |
 
 To change a feature, edit the patched source and regenerate the patch for that file's group
 (`git diff BASE HEAD -- <files in the group>`).

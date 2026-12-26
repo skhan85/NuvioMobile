@@ -422,3 +422,18 @@ index e1d02ba92..d5f7072d5 100644
              }
          }
      }
+diff --git a/composeApp/src/iosFull/kotlin/com/nuvio/app/core/build/AppFeaturePolicy.ios.kt b/composeApp/src/iosFull/kotlin/com/nuvio/app/core/build/AppFeaturePolicy.ios.kt
+index 5df355974..4eaa28067 100644
+--- a/composeApp/src/iosFull/kotlin/com/nuvio/app/core/build/AppFeaturePolicy.ios.kt
++++ b/composeApp/src/iosFull/kotlin/com/nuvio/app/core/build/AppFeaturePolicy.ios.kt
+@@ -12,7 +12,9 @@ actual object AppFeaturePolicy {
+     actual val trailerPlaybackMode: TrailerPlaybackMode = TrailerPlaybackMode.IN_APP
+     actual val youTubeTrailerPlaybackEnabled: Boolean = true
+     actual val heroTrailerPlaybackSupported: Boolean = true
+-    actual val inAppUpdaterEnabled: Boolean = true
++    // Fork: off. Its banner offered luqman's Enhanced builds, which would replace KhanFliX;
++    // KhanFliX updates come through the sideloading app instead.
++    actual val inAppUpdaterEnabled: Boolean = false
+     actual val imdbRatingLogoEnabled: Boolean = true
+     actual val mediaPlaybackForegroundServiceEnabled: Boolean = false
+     actual val downloadForegroundServiceEnabled: Boolean = false
