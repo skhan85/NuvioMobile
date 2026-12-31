@@ -1712,7 +1712,7 @@ index ffa01626a..6b3354fd4 100644
          val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
          preloadedSnapshot = HomeSnapshotStore.load(profileKey)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index bcfe83cf1..a3a17b13c 100644
+index 1f37acd27..8cdf3bc79 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 @@ -1,12 +1,18 @@
@@ -1734,7 +1734,7 @@ index bcfe83cf1..a3a17b13c 100644
  import androidx.compose.foundation.lazy.LazyListScope
  import androidx.compose.foundation.lazy.LazyListState
  import androidx.compose.foundation.lazy.rememberLazyListState
-@@ -372,6 +378,52 @@ fun HomeScreen(
+@@ -381,6 +387,52 @@ fun HomeScreen(
      var hasUserScrolledContinueWatching by remember(activeProfileId) { mutableStateOf(false) }
      var hasUserScrolledUpcoming by remember(activeProfileId) { mutableStateOf(false) }
  
@@ -1787,7 +1787,7 @@ index bcfe83cf1..a3a17b13c 100644
      LaunchedEffect(activeProfileId, continueWatchingListState) {
          snapshotFlow { continueWatchingListState.isScrollInProgress }.collect { isScrolling ->
              if (isScrolling) hasUserScrolledContinueWatching = true
-@@ -593,6 +645,26 @@ fun HomeScreen(
+@@ -602,6 +654,26 @@ fun HomeScreen(
          delay(PREMIERE_REFRESH_DELAY_MS)
          CalendarRepository.premiereRefreshIds.collect { ids -> CalendarRepository.refresh(ids) }
      }
@@ -1814,7 +1814,7 @@ index bcfe83cf1..a3a17b13c 100644
  
      val cwPosterPattern by remember {
          val repo = com.nuvio.app.core.poster.CustomPosterUrlRepository
-@@ -665,12 +737,38 @@ fun HomeScreen(
+@@ -674,12 +746,38 @@ fun HomeScreen(
      val shuffledContinueWatchingItems = remember(rawShuffledContinueWatchingItems, cwPosterPattern) {
          rawShuffledContinueWatchingItems.withCustomPosterUrls(cwPosterPattern)
      }
@@ -1854,7 +1854,7 @@ index bcfe83cf1..a3a17b13c 100644
              mode = continueWatchingPreferences.sortMode,
          )
      }
-@@ -1020,9 +1118,12 @@ fun HomeScreen(
+@@ -1029,9 +1127,12 @@ fun HomeScreen(
      val collectionsMap = remember(visibleCollections) {
          visibleCollections.associateBy { "collection_${it.id}" }
      }
@@ -1869,7 +1869,7 @@ index bcfe83cf1..a3a17b13c 100644
      val enabledHomeItems = remember(homeSettingsUiState.items) {
          homeSettingsUiState.items.filter { it.enabled }
      }
-@@ -1136,9 +1237,16 @@ fun HomeScreen(
+@@ -1150,9 +1251,16 @@ fun HomeScreen(
              { url -> activeHeroArtworkUrl = url }
          }
  
@@ -1888,7 +1888,7 @@ index bcfe83cf1..a3a17b13c 100644
                  horizontalPadding = 0.dp,
                  topPadding = if (showHeroSlot) 0.dp else null,
                  listState = homeListState,
-@@ -1195,6 +1303,22 @@ fun HomeScreen(
+@@ -1209,6 +1317,22 @@ fun HomeScreen(
                      }
                  }
  
@@ -1910,10 +1910,10 @@ index bcfe83cf1..a3a17b13c 100644
 +
                  when {
                      isInitialHomeContentLoading -> {
-                         homeContinueWatchingSections(
-@@ -1323,6 +1447,50 @@ fun HomeScreen(
-                         disintegrationRequest = continueWatchingDisintegrationRequest,
+                         homeSportsSection(sportsRow, LiveTvSportsHomePosition.AboveContinueWatching, homeSectionPadding)
+@@ -1344,6 +1468,50 @@ fun HomeScreen(
                          )
+                         homeSportsSection(sportsRow, LiveTvSportsHomePosition.BelowContinueWatching, homeSectionPadding)
  
 +                        // Fork: Netflix order — today's top shows, then "Because you watched",
 +                        // then today's top movies and what's trending, then the add-on rows.
@@ -1962,7 +1962,7 @@ index bcfe83cf1..a3a17b13c 100644
                          keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                              val settingsItem = keyedSettingsItem.value
                              if (settingsItem.isCollection) {
-@@ -1364,6 +1532,9 @@ fun HomeScreen(
+@@ -1385,6 +1553,9 @@ fun HomeScreen(
                      }
                  }
              }
@@ -1972,7 +1972,7 @@ index bcfe83cf1..a3a17b13c 100644
          }
      }
  }
-@@ -2016,6 +2187,19 @@ internal fun buildHomeContinueWatchingItems(
+@@ -2049,6 +2220,19 @@ internal fun buildHomeContinueWatchingItems(
              val key = candidate.item.parentMetaId.ifBlank { candidate.item.videoId }
              seen.add(key)
          }
