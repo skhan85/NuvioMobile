@@ -1,5 +1,5 @@
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
-index da95edfac..5f6aac488 100644
+index deca138a7..5c8b26555 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/tmdb/TmdbMetadataService.kt
 @@ -1,5 +1,9 @@
@@ -12,7 +12,7 @@ index da95edfac..5f6aac488 100644
  import co.touchlab.kermit.Logger
  import com.nuvio.app.features.addons.httpGetText
  import com.nuvio.app.features.details.MetaCompany
-@@ -419,7 +423,9 @@ object TmdbMetadataService {
+@@ -227,7 +231,9 @@ object TmdbMetadataService {
          fallbackName: String? = null,
      ): TmdbEntityBrowseData? = withContext(Dispatchers.Default) {
          val settings = TmdbSettingsRepository.snapshot()
@@ -23,7 +23,7 @@ index da95edfac..5f6aac488 100644
          val language = normalizeTmdbLanguage(settings.language)
          val normalizedSourceType = normalizeEntitySourceType(sourceType)
          val cacheKey = "${entityKind.routeValue}:$entityId:$normalizedSourceType:$language"
-@@ -1305,6 +1311,285 @@ object TmdbMetadataService {
+@@ -1113,6 +1119,285 @@ object TmdbMetadataService {
          )
      }
  
@@ -309,7 +309,7 @@ index da95edfac..5f6aac488 100644
      private suspend fun fetchMoreLikeThis(
          tmdbId: Int,
          mediaType: String,
-@@ -1347,6 +1632,7 @@ object TmdbMetadataService {
+@@ -1155,6 +1440,7 @@ object TmdbMetadataService {
                      releaseInfo = (recommendation.releaseDate ?: recommendation.firstAirDate)?.take(4),
                      rawReleaseDate = recommendation.releaseDate ?: recommendation.firstAirDate,
                      imdbRating = recommendation.voteAverage?.formatRating(),
@@ -317,7 +317,7 @@ index da95edfac..5f6aac488 100644
                  )
              }
  
-@@ -2142,6 +2428,54 @@ private data class TmdbReleaseDate(
+@@ -2032,6 +2318,54 @@ private data class TmdbReleaseDate(
      val certification: String? = null,
  )
  
@@ -372,7 +372,7 @@ index da95edfac..5f6aac488 100644
  @Serializable
  private data class TmdbTvContentRatingsResponse(
      val results: List<TmdbTvContentRating> = emptyList(),
-@@ -2187,6 +2521,8 @@ private data class TmdbRecommendationItem(
+@@ -2077,6 +2411,8 @@ private data class TmdbRecommendationItem(
      @SerialName("first_air_date") val firstAirDate: String? = null,
      @SerialName("vote_average") val voteAverage: Double? = null,
      @SerialName("media_type") val mediaType: String? = null,
@@ -381,7 +381,7 @@ index da95edfac..5f6aac488 100644
  )
  
  @Serializable
-@@ -2390,3 +2726,32 @@ private fun originalImagePath(images: List<TmdbImage>?, originalLanguage: String
+@@ -2284,3 +2620,32 @@ private fun originalImagePath(images: List<TmdbImage>?, originalLanguage: String
          ?.filePath
          ?.trim()
  }
