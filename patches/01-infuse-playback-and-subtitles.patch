@@ -811,6 +811,19 @@ index e04944305..eae4d88fd 100644
 +    }
 +    return raw
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SecondSubtitle.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SecondSubtitle.kt
+index c336459e7..edc9f9306 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SecondSubtitle.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SecondSubtitle.kt
+@@ -14,7 +14,7 @@ import kotlin.math.roundToLong
+ 
+ private const val MAX_SHOWN_CUES = 3
+ private const val LOOK_BACK_CUES = 40
+-private val assDrawing = Regex("""^m\s+-?\d+(\.\d+)?\s+-?\d+(\.\d+)?\s+[lbmnsc]\b.*""", RegexOption.DOT_MATCHES_ALL)
++private val assDrawing = Regex("""^m\s+-?\d+(\.\d+)?\s+-?\d+(\.\d+)?\s+[lbmnsc]\b[\s\S]*""")
+ 
+ internal sealed interface SecondSubtitle {
+     data class BuiltIn(val trackId: String) : SecondSubtitle
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StreamWarmup.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StreamWarmup.kt
 new file mode 100644
 index 000000000..7c07b278d
